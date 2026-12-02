@@ -1,3 +1,4 @@
+import { proportionalType } from '../../shared/models/treaty-type.util';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, signal } from '@angular/core';
@@ -18,6 +19,7 @@ export class ContractTypeSelectionComponent implements OnInit {
   readonly dashboardRoute = '/workspace/reassurance/front-officer';
   readonly facultativeRoute = '/workspace/reassurance/front-officer/contracts/new/facultative';
   readonly contractTypes = signal<ContractTypeReference[]>([]);
+  readonly selectedFamily = signal<'Facultative'|'Treaty'>('Facultative');
   readonly selectedTypeCode = signal<string | null>(null);
   readonly isLoading = signal(true);
   readonly errorMessage = signal('');
@@ -38,7 +40,7 @@ export class ContractTypeSelectionComponent implements OnInit {
 
   get canContinue(): boolean {
     const selectedType = this.selectedType;
-    return !!selectedType && this.isFacultative(selectedType) && selectedType.isImplemented;
+    return !!selectedType && (this.isFacultative(selectedType)||!!proportionalType(selectedType.code)) && selectedType.isImplemented;
   }
 
   loadContractTypes(): void {
@@ -59,7 +61,7 @@ export class ContractTypeSelectionComponent implements OnInit {
   }
 
   selectType(type: ContractTypeReference): void {
-    if (!type.isImplemented || !this.isFacultative(type)) {
+    if (!type.isImplemented || !(this.isFacultative(type)||proportionalType(type.code))) {
       this.snackBar.open('This contract type is currently under development.', 'Dismiss', {
         duration: 3500,
         horizontalPosition: 'end',
@@ -76,9 +78,11 @@ export class ContractTypeSelectionComponent implements OnInit {
       return;
     }
 
-    void this.router.navigateByUrl(this.facultativeRoute);
+    const kind=proportionalType(this.selectedType?.code);
+    void this.router.navigateByUrl(kind?'/workspace/reassurance/front-officer/contracts/new/proportional/'+kind:this.facultativeRoute);
   }
 
+  visibleTypes(){ return this.contractTypes().filter(t=>this.selectedFamily()==='Facultative'?this.isFacultative(t):!this.isFacultative(t)); }
   private isFacultative(type: ContractTypeReference): boolean {
     const normalizedText = `${type.code} ${type.name}`.toLowerCase();
     return normalizedText.includes('facultative');

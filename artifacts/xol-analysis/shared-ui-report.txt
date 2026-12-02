@@ -1,0 +1,64 @@
+XOL shared contract UI report - 25 November 2026
+
+ROOT CAUSE
+The desktop table and mobile card templates gated View details with isFacultative(contract). The XOL resolver already existed, but valid XOL rows never reached it. The old resolver also inferred XOL from its display label and did not guard invalid IDs.
+
+IMPLEMENTATION
+- Both actions use canViewDetails and the centralized getDetailsRoute/getDetailsQueryParams methods.
+- XOL is recognized from actual contractType and typeOfBusiness values, including XOL and legacy non-proportional aliases.
+- A missing/nonpositive/noninteger ID produces a disabled action. Existing Facultative and Proportional action eligibility is preserved.
+- Front/Back Officer XOL routes and existing route guards are retained. Pending changes remain guarded. Saved overview loads cancel older requests and reset the selected reinsurer tab.
+- Existing Facultative selectors were extracted, not replaced with an independent XOL implementation. Their filtering, keyboard selection, outside/blur handling, chips, primary coverage choice, dependent children, mandatory options, loading/errors and reference APIs are shared.
+- The XOL coverage adapter now maps the complete selected coverage/section/extension hierarchy into the existing DTO. It waits for dependent reference loads before saving. This corrects the earlier XOL selector's missing extensions; it does not change the DTO or backend.
+- The original XOL cedent dirty-state behavior is preserved by a form adapter.
+- Capacity, ROL, participation calculations, financial API calls, Save Draft/Create semantics and server UMR generation are unchanged.
+- Country exclusions and attachments remain available. Expanded layer information includes the stored 100% amounts and reinstatement conditions, including read-only overview access.
+
+REUSED COMPONENTS AND PRESENTATION
+- ContractCreationStepperComponent
+- DocumentAttachmentsComponent
+- ContractCedentSelectorComponent (extracted from Facultative)
+- ContractCoverageSelectorComponent (extracted from Facultative)
+- ContractReferenceState (one shared implementation of the previous Facultative reference behavior)
+- ContractStyleDirective and CONTRACT_UI (existing Facultative Tailwind/IRIS utility classes; no independent XOL theme, generated stylesheet, global override or ::ng-deep)
+- Existing contract-status display/class utilities
+- Existing XolLayersComponent and XolLayerModalComponent
+
+NEW SHARED FILES
+src/app/contracts/shared/contract-reference-state.ts
+src/app/contracts/shared/contract-reference-selectors.ts
+src/app/contracts/shared/contract-cedent-selector.html
+src/app/contracts/shared/contract-coverage-selector.html
+src/app/contracts/shared/contract-style.directive.ts
+
+MODIFIED FILES IN THIS TASK
+src/app/contracts/contracts-list/contracts-list.component.ts
+src/app/contracts/contracts-list/contracts-list.component.html
+src/app/contracts/contracts-list/contracts-list.component.spec.ts
+src/app/contracts/facultative-information/facultative-information.component.ts
+src/app/contracts/facultative-information/facultative-information.component.html
+src/app/contracts/contract-overview/contract-overview.component.ts
+src/app/contracts/contract-overview/contract-overview.component.html
+src/app/contracts/xol/xol-contract.component.ts
+src/app/contracts/xol/xol-contract.component.html
+src/app/contracts/xol/xol-contract.component.spec.ts
+src/app/contracts/xol/xol-layer-modal.component.ts
+src/app/contracts/xol/xol-layer-modal.component.html
+src/app/contracts/xol/xol-layers.component.ts
+src/app/contracts/xol/xol-layers.component.html
+src/app/shared/models/xol.model.ts
+
+REMOVED
+src/app/contracts/xol/xol.css (the previous independent XOL theme)
+
+VERIFICATION
+- Angular production build: PASS. Existing initial bundle warning remains (1.11 MB versus 900 kB warning budget). No budget was increased.
+- All frontend tests: 349 passed, 32 files. Includes existing Facultative coverage/cedent/financial tests, XOL previews and layers, saved overview loading, ID validation and desktop/mobile links.
+- git diff --check: PASS (Git only reported existing LF/CRLF normalization notices).
+- Backend/database: no new changes. All pre-existing changes in both repositories preserved. No commit/push/reset/revert/checkout/clean performed.
+- Automated desktop/mobile screenshots and signed-in manual browser acceptance: NOT VERIFIED. Automatic approval review rejected inspecting an unrelated private ChatGPT window as outside the task scope. A separate authorized local-app browser tab was attempted, but the browser access host was unavailable. No further private browser inspection was attempted.
+- Test logs: artifacts/xol-analysis/shared-ui-verification-tests.log
+- Build log: artifacts/xol-analysis/shared-ui-build-final.log
+
+FINAL UI DESCRIPTION
+The list exposes View details for valid XOL records on both desktop and mobile. XOL intake uses the existing contract stepper, IRIS section cards, Cambria headings, Calibri controls, teal actions, two-column fields, searchable shared selectors and the Facultative-style contract snapshot. The layout stacks below the existing xl breakpoint. The overview uses the bounded rounded contract header, common UMR/type/status badges and tab presentation, and preserves XOL identity, coverage, treaty terms, participation, layers, installments, reinstatements, adjustment placeholders and reinsurer tabs. Financial tables retain horizontal scrolling on smaller widths. This description is based on implementation and component tests; manual visual sign-off remains pending.

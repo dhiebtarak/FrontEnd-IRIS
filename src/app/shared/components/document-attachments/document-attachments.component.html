@@ -32,6 +32,7 @@
 
       @if (!readOnly) {
         <div class="mt-5 rounded-2xl border border-iris-border bg-iris-bg/60 p-4">
+          @if(treatyMetadata){<div class="mb-4 grid gap-3 md:grid-cols-2"><label class="text-sm font-semibold">Document type<select class="mt-1 w-full rounded-xl border border-iris-border bg-white p-3" [(ngModel)]="documentType">@for(t of treatyTypes;track t){<option>{{t}}</option>}</select></label><label class="text-sm font-semibold">Confidentiality<select class="mt-1 w-full rounded-xl border border-iris-border bg-white p-3" [(ngModel)]="confidentialityLevel">@for(level of confidentialityLevels;track level){<option>{{level}}</option>}</select></label></div>}
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="min-w-0">
               <p class="text-xs font-bold uppercase tracking-[0.14em] text-iris-slate">Selected file</p>
@@ -78,6 +79,7 @@
             <article class="flex items-center gap-3 rounded-2xl border border-iris-border bg-white p-4">
               <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-iris-teal" aria-hidden="true">{{ document.mimeType.toLowerCase().includes('pdf') ? 'PDF' : 'FILE' }}</span>
               <div class="min-w-0 flex-1">
+                @if(treatyMetadata){<p class="text-xs text-iris-slate">{{document.documentType}} / {{document.confidentialityLevel||'Internal'}}</p>}
                 <p class="truncate text-sm font-bold text-iris-navy" [title]="document.fileName">{{ document.fileName }}</p>
                 <p class="mt-1 text-xs text-iris-slate">{{ formatFileSize(document.fileSize) }} &middot; {{ formatDate(document.createdAt) }} &middot; {{ document.createdByName || 'Unknown uploader' }}</p>
               </div>

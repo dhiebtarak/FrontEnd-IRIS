@@ -1,0 +1,14 @@
+﻿[
+    "src/app/contracts/xol/xol-contract.component.html",
+    "src/app/contracts/xol/xol-contract.component.spec.ts",
+    "src/app/contracts/xol/xol-contract.component.ts",
+    "src/app/contracts/xol/xol-layer-modal.component.html",
+    "src/app/contracts/xol/xol-layer-modal.component.spec.ts",
+    "src/app/contracts/xol/xol-layer-modal.component.ts",
+    "src/app/contracts/xol/xol-layers.component.html",
+    "src/app/contracts/xol/xol-layers.component.ts",
+    "src/app/contracts/xol/xol-preview.spec.ts",
+    "src/app/contracts/xol/xol-preview.ts",
+    "src/app/contracts/xol/xol.css",
+    "src/app/shared/models/xol.model.ts"
+]

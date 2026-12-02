@@ -30,6 +30,10 @@
         </p>
       </div>
 
+      <div class="mt-6 flex flex-wrap gap-3">
+        <button type="button" (click)="selectedFamily.set('Facultative');selectedTypeCode.set(null)" [attr.aria-pressed]="selectedFamily()==='Facultative'" class="rounded-xl border border-iris-border bg-white px-5 py-3 text-iris-navy">Facultative</button>
+        <button type="button" (click)="selectedFamily.set('Treaty');selectedTypeCode.set(null)" [attr.aria-pressed]="selectedFamily()==='Treaty'" class="rounded-xl border border-iris-border bg-white px-5 py-3 text-iris-navy">Treaty</button>
+      </div>
       @if (isLoading()) {
         <div class="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           @for (skeleton of [1, 2, 3, 4]; track skeleton) {
@@ -59,7 +63,7 @@
         </div>
       } @else {
         <div class="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          @for (type of contractTypes(); track type.code) {
+          @for (type of visibleTypes(); track type.code) {
             <button
               type="button"
               (click)="selectType(type)"
@@ -79,11 +83,11 @@
                 </span>
                 <span
                   class="rounded-full px-3 py-1 text-xs font-semibold"
-                  [ngClass]="type.isImplemented && (type.name.toLowerCase().includes('facultative') || type.code.toLowerCase().includes('facultative'))
+                  [ngClass]="type.isImplemented
                     ? 'bg-emerald-100 text-emerald-900'
                     : 'bg-amber-100 text-amber-900'"
                 >
-                  {{ type.isImplemented && (type.name.toLowerCase().includes('facultative') || type.code.toLowerCase().includes('facultative')) ? 'Available now' : 'Coming soon' }}
+                  {{ type.isImplemented ? 'Available now' : 'Coming soon' }}
                 </span>
               </div>
 

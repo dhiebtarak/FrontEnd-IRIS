@@ -54,6 +54,8 @@ export const routes: Routes = [
       { path: 'counterparties/:id', component: AddCounterpartyComponent },
       { path: 'contracts', component: ContractsListComponent },
       { path: 'contracts/new/type', component: ContractTypeSelectionComponent },
+      {path:'contracts/new/proportional/:kind',loadComponent:()=>import('./contracts/proportional/proportional-contract.component').then(m=>m.ProportionalContractComponent),canDeactivate:[pendingChangesGuard]},
+      {path:'contracts/proportional/:contractId',loadComponent:()=>import('./contracts/proportional/proportional-contract.component').then(m=>m.ProportionalContractComponent),canDeactivate:[pendingChangesGuard]},
       {
         path: 'contracts/new/facultative',
         component: FacultativeInformationComponent,
@@ -73,6 +75,8 @@ export const routes: Routes = [
       { path: 'receipt-pairing', loadComponent: () => import('./workspaces/reassurance/financial-workspace/financial-workspace-page.component').then(m => m.FinancialWorkspacePageComponent), data: { role: 'back-office', page: 'receipts' } },
       { path: 'outgoing-remittances', loadComponent: () => import('./workspaces/reassurance/financial-workspace/financial-workspace-page.component').then(m => m.FinancialWorkspacePageComponent), data: { role: 'back-office', page: 'remittances' } },
       { path: 'invoices', loadComponent: () => import('./workspaces/reassurance/financial-workspace/financial-workspace-page.component').then(m => m.FinancialWorkspacePageComponent), data: { role: 'back-office', page: 'invoices' } },
+      {path:'contracts/proportional-closings',loadComponent:()=>import('./contracts/proportional/proportional-follow-up.component').then(m=>m.ProportionalFollowUpComponent)},
+      {path:'contracts/proportional/:contractId',loadComponent:()=>import('./contracts/proportional/proportional-contract.component').then(m=>m.ProportionalContractComponent),data:{workspace:'back-office',readonly:true}},
       { path: 'contracts', component: ContractsListComponent, data: { workspace: 'back-office', readonly: true } },
       { path: 'contracts/:contractId/overview', component: ContractOverviewComponent, data: { workspace: 'back-office', readonly: true } },
       { path: 'contracts/overview', component: ContractOverviewComponent, data: { workspace: 'back-office', readonly: true } },

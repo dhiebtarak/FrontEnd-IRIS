@@ -1,3 +1,6 @@
+import {ContractStyleDirective} from '../shared/contract-style.directive';
+import { ContractReferenceState } from '../shared/contract-reference-state';
+import { ContractCedentSelectorComponent, ContractCoverageSelectorComponent } from '../shared/contract-reference-selectors';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, ElementRef, HostListener, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
@@ -193,7 +196,7 @@ function roundMoney(value: number): number {
 @Component({
   selector: 'app-facultative-information',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, MatSnackBarModule, ContractCreationStepperComponent],
+  imports: [ContractStyleDirective, ContractCedentSelectorComponent, ContractCoverageSelectorComponent, CommonModule, ReactiveFormsModule, RouterLink, MatSnackBarModule, ContractCreationStepperComponent],
   templateUrl: './facultative-information.component.html',
   styles: ``
 })
@@ -205,22 +208,23 @@ export class FacultativeInformationComponent implements OnInit, PendingChangesAw
   private readonly snackBar = inject(MatSnackBar);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  readonly references = new ContractReferenceState(() => this.form, this.contractsService, this.destroyRef);
   readonly typeRoute = '/workspace/reassurance/front-officer/contracts/new/type';
   readonly overviewRoute = '/workspace/reassurance/front-officer/contracts/new/overview';
   readonly dashboardRoute = '/workspace/reassurance/front-officer';
-  readonly cedentSearchControl = new FormControl('', { nonNullable: true });
+  readonly cedentSearchControl = this.references.cedentSearchControl;
   readonly isInitialLoading = signal(true);
   readonly isCurrenciesLoading = signal(false);
-  readonly isCedentLoading = signal(false);
-  readonly isMainCoverLoading = signal(false);
-  readonly isSectionsLoading = signal(false);
-  readonly isExtensionsLoading = signal(false);
-  readonly isCedentDropdownOpen = signal(false);
-  readonly isMainCoverDropdownOpen = signal(false);
-  readonly isCoverageDropdownOpen = signal(false);
-  readonly coverageSearch = signal('');
-  readonly sectionSearch = signal('');
-  readonly extensionSearch = signal('');
+  readonly isCedentLoading = this.references.isCedentLoading;
+  readonly isMainCoverLoading = this.references.isMainCoverLoading;
+  readonly isSectionsLoading = this.references.isSectionsLoading;
+  readonly isExtensionsLoading = this.references.isExtensionsLoading;
+  readonly isCedentDropdownOpen = this.references.isCedentDropdownOpen;
+  readonly isMainCoverDropdownOpen = this.references.isMainCoverDropdownOpen;
+  readonly isCoverageDropdownOpen = this.references.isCoverageDropdownOpen;
+  readonly coverageSearch = this.references.coverageSearch;
+  readonly sectionSearch = this.references.sectionSearch;
+  readonly extensionSearch = this.references.extensionSearch;
   readonly isSaving = signal(false);
   readonly saveMode = signal<'draft' | 'continue' | null>(null);
   readonly retrySaveMode = signal<'draft' | 'continue' | null>(null);
@@ -229,68 +233,36 @@ export class FacultativeInformationComponent implements OnInit, PendingChangesAw
   readonly backendNetPremium = signal<number | null>(null);
   readonly generalError = signal('');
   readonly serverFieldErrors = signal<Record<string, string[]>>({});
-  readonly cedentLookupError = signal(false);
-  readonly mainCoverLookupError = signal(false);
-  readonly sectionsError = signal('');
-  readonly extensionsError = signal('');
+  readonly cedentLookupError = this.references.cedentLookupError;
+  readonly mainCoverLookupError = this.references.mainCoverLookupError;
+  readonly sectionsError = this.references.sectionsError;
+  readonly extensionsError = this.references.extensionsError;
   readonly currencies = signal<CurrencyReference[]>([]);
-  readonly cedentResults = signal<CedentReference[]>([]);
-  readonly coverageCatalog = signal<CoverageOption[]>([]);
-  readonly mainCovers = computed(() => this.coverageCatalog().filter(option => this.isMainCoverageLevel(option)));
-  readonly sections = signal<CoverageOption[]>([]);
-  readonly extensions = signal<CoverageOption[]>([]);
-  readonly activeCedentIndex = signal(-1);
-  readonly activeMainCoverIndex = signal(-1);
+  readonly cedentResults = this.references.cedentResults;
+  readonly coverageCatalog = this.references.coverageCatalog;
+  readonly mainCovers = this.references.mainCovers;
+  readonly sections = this.references.sections;
+  readonly extensions = this.references.extensions;
+  readonly activeCedentIndex = this.references.activeCedentIndex;
+  readonly activeMainCoverIndex = this.references.activeMainCoverIndex;
   readonly formSnapshot = signal(this.createEmptySnapshot());
-  readonly filteredCoverages = computed(() => {
-    const search = this.coverageSearch().trim().toLowerCase();
-
-    if (!search) {
-      return this.mainCovers();
-    }
-
-    return this.mainCovers().filter(option => {
-      const description = option.description ?? option.name;
-      return option.code.toLowerCase().includes(search)
-        || option.name.toLowerCase().includes(search)
-        || description.toLowerCase().includes(search);
-    });
-  });
-  readonly filteredMainCovers = computed(() => this.filteredCoverages());
-  readonly selectedCoverageIds = computed(() => this.formSnapshot().coverageSelection.coverageIds);
-  readonly selectedSectionIds = computed(() => this.formSnapshot().coverageSelection.sectionIds);
-  readonly selectedExtensionIds = computed(() => this.formSnapshot().coverageSelection.extensionIds);
-  readonly availableSections = computed(() => {
-    const selectedCoverageIds = new Set(this.selectedCoverageIds());
-    return this.sections().filter(section =>
-      section.level === 'SECTION'
-      && section.parentId != null
-      && selectedCoverageIds.has(section.parentId)
-      && section.relationType === 'HAS_SECTION'
-    );
-  });
-  readonly availableExtensions = computed(() => {
-    const selectedCoverageIds = new Set(this.selectedCoverageIds());
-    const selectedSectionIds = new Set(this.selectedSectionIds());
-
-    return this.extensions().filter(extension => {
-      if (extension.level !== 'EXTENSION' || extension.parentId == null || extension.relationType !== 'HAS_EXTENSION') {
-        return false;
-      }
-
-      return selectedCoverageIds.has(extension.parentId) || selectedSectionIds.has(extension.parentId);
-    });
-  });
-  readonly groupedSections = computed(() => this.groupCoverageOptionsByParent(this.availableSections()));
-  readonly groupedExtensions = computed(() => this.groupCoverageOptionsByParent(this.availableExtensions()));
-  readonly filteredSections = computed(() => this.filterCoverageOptions(this.availableSections(), this.sectionSearch()));
-  readonly filteredExtensions = computed(() => this.filterCoverageOptions(this.availableExtensions(), this.extensionSearch()));
-  readonly groupedFilteredSections = computed(() => this.groupCoverageOptionsByParent(this.filteredSections()));
-  readonly groupedFilteredExtensions = computed(() => this.groupCoverageOptionsByParent(this.filteredExtensions()));
-  readonly selectedMainCovers = computed(() => this.findCoverageOptions(this.mainCovers(), this.selectedCoverageIds()));
-  readonly selectedMainCover = computed(() => this.findCoverageOption(this.mainCovers(), this.formSnapshot().coverageSelection.primaryMainCoverId));
-  readonly selectedSections = computed(() => this.findCoverageOptions(this.availableSections(), this.selectedSectionIds()));
-  readonly selectedExtensions = computed(() => this.findCoverageOptions(this.availableExtensions(), this.selectedExtensionIds()));
+  readonly filteredCoverages = this.references.filteredCoverages;
+  readonly filteredMainCovers = this.references.filteredMainCovers;
+  readonly selectedCoverageIds = this.references.selectedCoverageIds;
+  readonly selectedSectionIds = this.references.selectedSectionIds;
+  readonly selectedExtensionIds = this.references.selectedExtensionIds;
+  readonly availableSections = this.references.availableSections;
+  readonly availableExtensions = this.references.availableExtensions;
+  readonly groupedSections = this.references.groupedSections;
+  readonly groupedExtensions = this.references.groupedExtensions;
+  readonly filteredSections = this.references.filteredSections;
+  readonly filteredExtensions = this.references.filteredExtensions;
+  readonly groupedFilteredSections = this.references.groupedFilteredSections;
+  readonly groupedFilteredExtensions = this.references.groupedFilteredExtensions;
+  readonly selectedMainCovers = this.references.selectedMainCovers;
+  readonly selectedMainCover = this.references.selectedMainCover;
+  readonly selectedSections = this.references.selectedSections;
+  readonly selectedExtensions = this.references.selectedExtensions;
   readonly selectedCurrency = computed(() => {
     const currencyId = this.formSnapshot().currencyId;
     return this.currencies().find(currency => currency.id === currencyId) ?? null;
@@ -355,13 +327,15 @@ export class FacultativeInformationComponent implements OnInit, PendingChangesAw
     validators: [dateRangeValidator, shareValidator, deductibleValidator, financialCalculationValidator]
   });
 
-  private selectedCedentName = '';
-  private isHydratingCoverage = false;
+  private get selectedCedentName() { return this.references.selectedCedentName; }
+  private set selectedCedentName(value: string) { this.references.selectedCedentName = value; }
+  private get isHydratingCoverage() { return this.references.isHydratingCoverage; }
+  private set isHydratingCoverage(value: boolean) { this.references.isHydratingCoverage = value; }
   private lastSavedSnapshot = this.createEmptySnapshot();
-  private readonly cedentOpenRequests = new Subject<void>();
-  private readonly mainCoverOpenRequests = new Subject<void>();
+  readonly cedentOpenRequests = this.references.cedentOpenRequests;
+  readonly mainCoverOpenRequests = this.references.mainCoverOpenRequests;
   private pendingFocusField = this.route.snapshot.queryParamMap.get('focusField');
-  @ViewChild('coveragePicker') coveragePicker?: ElementRef<HTMLElement>;
+  get coveragePicker() { return this.references.coveragePicker; }
 
   ngOnInit(): void {
     this.setSectionsEnabled(false);
@@ -424,344 +398,75 @@ export class FacultativeInformationComponent implements OnInit, PendingChangesAw
     return this.isSaving() && this.saveMode() === 'continue' ? 'Saving...' : 'Continue to Overview';
   }
 
-  openCedentDropdown(): void {
-    const shouldRefresh = !this.isCedentDropdownOpen() || this.cedentLookupError() || this.cedentResults().length === 0;
-    this.isCedentDropdownOpen.set(true);
+  openCedentDropdown() { return this.references.openCedentDropdown(); }
 
-    if (shouldRefresh) {
-      this.cedentOpenRequests.next();
-    }
-  }
+  closeCedentDropdown() { return this.references.closeCedentDropdown(); }
 
-  closeCedentDropdown(): void {
-    this.isCedentDropdownOpen.set(false);
-    this.activeCedentIndex.set(-1);
-  }
+  openMainCoverDropdown() { return this.references.openMainCoverDropdown(); }
 
-  openMainCoverDropdown(): void {
-    this.openCoverageDropdown();
-  }
+  openCoverageDropdown() { return this.references.openCoverageDropdown(); }
 
-  openCoverageDropdown(): void {
-    const shouldRefresh = !this.isCoverageDropdownOpen() || this.mainCoverLookupError() || this.mainCovers().length === 0;
-    this.isCoverageDropdownOpen.set(true);
-    this.isMainCoverDropdownOpen.set(true);
+  closeMainCoverDropdown() { return this.references.closeMainCoverDropdown(); }
 
-    if (shouldRefresh) {
-      this.mainCoverOpenRequests.next();
-    }
-  }
+  closeCoverageDropdown() { return this.references.closeCoverageDropdown(); }
 
-  closeMainCoverDropdown(): void {
-    this.closeCoverageDropdown();
-  }
+  onCoverageSearchInput(event: Event) { return this.references.onCoverageSearchInput(event); }
 
-  closeCoverageDropdown(): void {
-    this.isCoverageDropdownOpen.set(false);
-    this.isMainCoverDropdownOpen.set(false);
-    this.activeMainCoverIndex.set(-1);
-    this.coverageSearch.set('');
-  }
+  onCoverageFocusOut(event: FocusEvent) { return this.references.onCoverageFocusOut(event); }
 
-  onCoverageSearchInput(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.coverageSearch.set(input.value);
-    this.openCoverageDropdown();
-    this.activeMainCoverIndex.set(this.filteredCoverages().length > 0 ? 0 : -1);
-  }
+  selectMainCover(mainCover: CoverageOption) { return this.references.selectMainCover(mainCover); }
 
-  onCoverageFocusOut(event: FocusEvent): void {
-    const nextTarget = event.relatedTarget as Node | null;
+  toggleMainCover(mainCover: CoverageOption) { return this.references.toggleMainCover(mainCover); }
 
-    if (nextTarget && this.coveragePicker?.nativeElement.contains(nextTarget)) {
-      return;
-    }
+  clearMainCoverSelection() { return this.references.clearMainCoverSelection(); }
 
-    this.closeCoverageDropdown();
-  }
+  removeMainCover(mainCoverId: number) { return this.references.removeMainCover(mainCoverId); }
 
-  selectMainCover(mainCover: CoverageOption): void {
-    this.toggleMainCover(mainCover);
-  }
+  makePrimaryMainCover(mainCoverId: number) { return this.references.makePrimaryMainCover(mainCoverId); }
 
-  toggleMainCover(mainCover: CoverageOption): void {
-    const controls = this.form.controls.coverageSelection.controls;
-    const selectedIds = controls.coverageIds.value;
-    const isSelected = selectedIds.includes(mainCover.id);
-    const nextCoverageIds = isSelected
-      ? selectedIds.filter(id => id !== mainCover.id)
-      : [...selectedIds, mainCover.id];
-    let nextPrimaryMainCoverId = controls.primaryMainCoverId.value;
+  isMainCoverSelected(mainCoverId: number) { return this.references.isMainCoverSelected(mainCoverId); }
 
-    if (!nextCoverageIds.length) {
-      nextPrimaryMainCoverId = null;
-    } else if (!nextPrimaryMainCoverId || !nextCoverageIds.includes(nextPrimaryMainCoverId)) {
-      nextPrimaryMainCoverId = nextCoverageIds[0];
-    }
+  isPrimaryMainCover(mainCoverId: number) { return this.references.isPrimaryMainCover(mainCoverId); }
 
-    controls.coverageIds.setValue(nextCoverageIds);
-    controls.primaryMainCoverId.setValue(nextPrimaryMainCoverId);
-    controls.mainCoverId.setValue(nextPrimaryMainCoverId);
-    controls.coverageIds.markAsDirty();
-    controls.coverageIds.markAsTouched();
-    controls.primaryMainCoverId.markAsTouched();
-  }
+  toggleSection(section: CoverageOption) { return this.references.toggleSection(section); }
 
-  clearMainCoverSelection(): void {
-    this.coverageSearch.set('');
-    this.form.controls.coverageSelection.controls.coverageIds.setValue([]);
-    this.form.controls.coverageSelection.controls.primaryMainCoverId.setValue(null);
-    this.form.controls.coverageSelection.controls.mainCoverId.setValue(null);
-    this.mainCoverLookupError.set(false);
-    this.closeMainCoverDropdown();
-  }
+  onSectionSearchInput(event: Event) { return this.references.onSectionSearchInput(event); }
 
-  removeMainCover(mainCoverId: number): void {
-    const mainCover = this.mainCovers().find(option => option.id === mainCoverId);
-    if (mainCover) {
-      this.toggleMainCover(mainCover);
-    }
-  }
+  removeSection(sectionId: number) { return this.references.removeSection(sectionId); }
 
-  makePrimaryMainCover(mainCoverId: number): void {
-    const controls = this.form.controls.coverageSelection.controls;
-    if (!controls.coverageIds.value.includes(mainCoverId)) {
-      return;
-    }
+  isSectionSelected(sectionId: number) { return this.references.isSectionSelected(sectionId); }
 
-    controls.primaryMainCoverId.setValue(mainCoverId);
-    controls.mainCoverId.setValue(mainCoverId);
-    controls.primaryMainCoverId.markAsDirty();
-    controls.primaryMainCoverId.markAsTouched();
-  }
+  toggleExtension(extension: CoverageOption) { return this.references.toggleExtension(extension); }
 
-  isMainCoverSelected(mainCoverId: number): boolean {
-    return this.form.controls.coverageSelection.controls.coverageIds.value.includes(mainCoverId);
-  }
+  onExtensionSearchInput(event: Event) { return this.references.onExtensionSearchInput(event); }
 
-  isPrimaryMainCover(mainCoverId: number): boolean {
-    return this.form.controls.coverageSelection.controls.primaryMainCoverId.value === mainCoverId;
-  }
+  removeExtension(extensionId: number) { return this.references.removeExtension(extensionId); }
 
-  toggleSection(section: CoverageOption): void {
-    const control = this.form.controls.coverageSelection.controls.sectionIds;
-    const selectedIds = control.value;
-    const nextSectionIds = selectedIds.includes(section.id)
-      ? selectedIds.filter(id => id !== section.id)
-      : [...selectedIds, section.id];
+  isExtensionSelected(extensionId: number) { return this.references.isExtensionSelected(extensionId); }
 
-    control.setValue(this.uniquePositiveNumberArray(nextSectionIds));
-    control.markAsDirty();
-    control.markAsTouched();
-  }
+  handleMainCoverKeydown(event: KeyboardEvent) { return this.references.handleMainCoverKeydown(event); }
 
-  onSectionSearchInput(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.sectionSearch.set(input.value);
-  }
+  setActiveMainCoverIndex(index: number) { return this.references.setActiveMainCoverIndex(index); }
 
-  removeSection(sectionId: number): void {
-    const control = this.form.controls.coverageSelection.controls.sectionIds;
-    control.setValue(control.value.filter(id => id !== sectionId));
-    control.markAsDirty();
-    control.markAsTouched();
-  }
+  formatCoverageLabel(option: CoverageOption) { return this.references.formatCoverageLabel(option); }
 
-  isSectionSelected(sectionId: number): boolean {
-    return this.form.controls.coverageSelection.controls.sectionIds.value.includes(sectionId);
-  }
+  isMandatorySection(section: CoverageOption) { return this.references.isMandatorySection(section); }
 
-  toggleExtension(extension: CoverageOption): void {
-    const control = this.form.controls.coverageSelection.controls.extensionIds;
-    const selectedIds = control.value;
-    const nextExtensionIds = selectedIds.includes(extension.id)
-      ? selectedIds.filter(id => id !== extension.id)
-      : [...selectedIds, extension.id];
+  isMandatoryExtension(extension: CoverageOption) { return this.references.isMandatoryExtension(extension); }
 
-    control.setValue(this.uniquePositiveNumberArray(nextExtensionIds));
-    control.markAsDirty();
-    control.markAsTouched();
-  }
+  getCoverageParentLabel(option: CoverageOption) { return this.references.getCoverageParentLabel(option); }
 
-  onExtensionSearchInput(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.extensionSearch.set(input.value);
-  }
+  getSelectedCoverageDescription(option: CoverageOption) { return this.references.getSelectedCoverageDescription(option); }
 
-  removeExtension(extensionId: number): void {
-    const control = this.form.controls.coverageSelection.controls.extensionIds;
-    control.setValue(control.value.filter(id => id !== extensionId));
-    control.markAsDirty();
-    control.markAsTouched();
-  }
+  selectCedent(cedent: CedentReference) { return this.references.selectCedent(cedent); }
 
-  isExtensionSelected(extensionId: number): boolean {
-    return this.form.controls.coverageSelection.controls.extensionIds.value.includes(extensionId);
-  }
+  clearCedentSelection() { return this.references.clearCedentSelection(); }
 
-  handleMainCoverKeydown(event: KeyboardEvent): void {
-    switch (event.key) {
-      case 'ArrowDown':
-        event.preventDefault();
-        if (!this.isCoverageDropdownOpen()) {
-          this.openCoverageDropdown();
-          return;
-        }
-        this.moveActiveMainCover(1);
-        return;
-      case 'ArrowUp':
-        event.preventDefault();
-        if (!this.isCoverageDropdownOpen()) {
-          this.openCoverageDropdown();
-          return;
-        }
-        this.moveActiveMainCover(-1);
-        return;
-      case 'Enter': {
-        if (!this.isCoverageDropdownOpen()) {
-          return;
-        }
+  handleCedentKeydown(event: KeyboardEvent) { return this.references.handleCedentKeydown(event); }
 
-        const activeMainCover = this.filteredCoverages()[this.activeMainCoverIndex()];
+  setActiveCedentIndex(index: number) { return this.references.setActiveCedentIndex(index); }
 
-        if (!activeMainCover) {
-          return;
-        }
-
-        event.preventDefault();
-        this.toggleMainCover(activeMainCover);
-        return;
-      }
-      case ' ':
-      case 'Spacebar': {
-        if (!this.isCoverageDropdownOpen()) {
-          return;
-        }
-
-        const activeMainCover = this.filteredCoverages()[this.activeMainCoverIndex()];
-
-        if (!activeMainCover) {
-          return;
-        }
-
-        event.preventDefault();
-        this.toggleMainCover(activeMainCover);
-        return;
-      }
-      case 'Escape':
-        if (!this.isCoverageDropdownOpen()) {
-          return;
-        }
-
-        event.preventDefault();
-        this.closeCoverageDropdown();
-        return;
-      default:
-        return;
-    }
-  }
-
-  setActiveMainCoverIndex(index: number): void {
-    this.activeMainCoverIndex.set(index);
-  }
-
-  formatCoverageLabel(option: CoverageOption): string {
-    return `${option.code} — ${option.name}`;
-  }
-
-  isMandatorySection(section: CoverageOption): boolean {
-    return section.isMandatory;
-  }
-
-  isMandatoryExtension(extension: CoverageOption): boolean {
-    return extension.isMandatory;
-  }
-
-  getCoverageParentLabel(option: CoverageOption): string {
-    if (option.parentId == null) {
-      return 'Coverage';
-    }
-
-    const parent = [...this.mainCovers(), ...this.availableSections()].find(item => item.id === option.parentId);
-    return parent ? this.formatCoverageLabel(parent) : 'Coverage';
-  }
-
-  getSelectedCoverageDescription(option: CoverageOption): string {
-    return option.description ?? option.name;
-  }
-
-  selectCedent(cedent: CedentReference): void {
-    this.selectedCedentName = cedent.name;
-    this.cedentSearchControl.setValue(cedent.name, { emitEvent: false });
-    this.form.controls.counterpartyId.setValue(cedent.id);
-    this.form.controls.counterpartyId.markAsDirty();
-    this.form.controls.counterpartyId.markAsTouched();
-    this.syncCedentValidation();
-    this.closeCedentDropdown();
-  }
-
-  clearCedentSelection(): void {
-    this.selectedCedentName = '';
-    this.cedentSearchControl.setValue('', { emitEvent: false });
-    this.form.controls.counterpartyId.setValue(null);
-    this.cedentResults.set([]);
-    this.cedentLookupError.set(false);
-    this.closeCedentDropdown();
-  }
-
-  handleCedentKeydown(event: KeyboardEvent): void {
-    switch (event.key) {
-      case 'ArrowDown':
-        event.preventDefault();
-        if (!this.isCedentDropdownOpen()) {
-          this.openCedentDropdown();
-          return;
-        }
-        this.moveActiveCedent(1);
-        return;
-      case 'ArrowUp':
-        event.preventDefault();
-        if (!this.isCedentDropdownOpen()) {
-          this.openCedentDropdown();
-          return;
-        }
-        this.moveActiveCedent(-1);
-        return;
-      case 'Enter': {
-        if (!this.isCedentDropdownOpen()) {
-          return;
-        }
-
-        const activeCedent = this.cedentResults()[this.activeCedentIndex()];
-
-        if (!activeCedent) {
-          return;
-        }
-
-        event.preventDefault();
-        this.selectCedent(activeCedent);
-        return;
-      }
-      case 'Escape':
-        if (!this.isCedentDropdownOpen()) {
-          return;
-        }
-
-        event.preventDefault();
-        this.closeCedentDropdown();
-        return;
-      default:
-        return;
-    }
-  }
-
-  setActiveCedentIndex(index: number): void {
-    this.activeCedentIndex.set(index);
-  }
-
-  cedentLocationLabel(cedent: CedentReference): string {
-    return [cedent.city, cedent.country].filter((value): value is string => !!value && value.trim().length > 0).join(', ');
-  }
+  cedentLocationLabel(cedent: CedentReference) { return this.references.cedentLocationLabel(cedent); }
 
   navigateBackToType(): void {
     if (!this.canDeactivate()) {
@@ -886,133 +591,11 @@ export class FacultativeInformationComponent implements OnInit, PendingChangesAw
     this.formSnapshot.set(this.createSnapshot());
   }
 
-  private bindCedentSearch(): void {
-    const typedSearches$ = this.cedentSearchControl.valueChanges.pipe(
-      tap(value => {
-        if (value !== this.selectedCedentName && this.form.controls.counterpartyId.value !== null) {
-          this.form.controls.counterpartyId.setValue(null);
-        }
-      }),
-      tap(() => {
-        this.isCedentDropdownOpen.set(true);
-      }),
-      map(() => this.getCedentLookupTerm()),
-      debounceTime(300),
-      distinctUntilChanged()
-    );
+  private bindCedentSearch() { return this.references.bindCedentSearch(); }
 
-    const openSearches$ = this.cedentOpenRequests.pipe(
-      map(() => this.getCedentLookupTerm())
-    );
+  private bindMainCoverSearch() { return this.references.bindMainCoverSearch(); }
 
-    merge(openSearches$, typedSearches$).pipe(
-      tap(() => {
-        this.isCedentLoading.set(true);
-        this.cedentLookupError.set(false);
-      }),
-      switchMap(search => this.contractsService.searchCedents(search, 1, 20).pipe(
-        map(response => response.items),
-        catchError(() => {
-          this.cedentLookupError.set(true);
-          return of([] as CedentReference[]);
-        }),
-        finalize(() => this.isCedentLoading.set(false))
-      )),
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe(results => {
-      this.cedentResults.set(results);
-      this.activeCedentIndex.set(results.length > 0 ? 0 : -1);
-    });
-  }
-
-  private bindMainCoverSearch(): void {
-    this.mainCoverOpenRequests.pipe(
-      tap(() => {
-        this.mainCoverLookupError.set(false);
-        this.activeMainCoverIndex.set(this.filteredCoverages().length > 0 ? 0 : -1);
-      }),
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe();
-  }
-
-  private bindCoverageSelection(): void {
-    const coverageControls = this.form.controls.coverageSelection.controls;
-
-    coverageControls.coverageIds.valueChanges.pipe(
-      distinctUntilChanged((previous, current) => this.areNumberArraysEqual(previous, current)),
-      tap(coverageIds => {
-        if (this.isHydratingCoverage) {
-          return;
-        }
-
-        if (!coverageIds.length) {
-          this.clearCoverageChildren();
-          coverageControls.primaryMainCoverId.setValue(null, { emitEvent: false });
-          coverageControls.mainCoverId.setValue(null, { emitEvent: false });
-          return;
-        }
-
-        const primaryMainCoverId = coverageControls.primaryMainCoverId.value;
-        if (!primaryMainCoverId || !coverageIds.includes(primaryMainCoverId)) {
-          const nextPrimaryMainCoverId = coverageIds[0];
-          coverageControls.primaryMainCoverId.setValue(nextPrimaryMainCoverId, { emitEvent: false });
-          coverageControls.mainCoverId.setValue(nextPrimaryMainCoverId, { emitEvent: false });
-        }
-      }),
-      switchMap(coverageIds => {
-        if (this.isHydratingCoverage || coverageIds.length === 0) {
-          return of(null);
-        }
-
-        return this.loadCoverageChildren(
-          coverageIds,
-          coverageControls.sectionIds.value,
-          coverageControls.extensionIds.value
-        );
-      }),
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe();
-
-    coverageControls.primaryMainCoverId.valueChanges.pipe(
-      distinctUntilChanged(),
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe(primaryMainCoverId => {
-      coverageControls.mainCoverId.setValue(primaryMainCoverId, { emitEvent: false });
-    });
-
-    coverageControls.sectionIds.valueChanges.pipe(
-      distinctUntilChanged((previous, current) => this.areNumberArraysEqual(previous, current)),
-      switchMap(sectionIds => {
-        if (this.isHydratingCoverage) {
-          return of(null);
-        }
-
-        const normalizedSectionIds = this.mergeMandatoryIds(sectionIds, this.availableSections());
-
-        if (!this.areNumberArraysEqual(sectionIds, normalizedSectionIds)) {
-          coverageControls.sectionIds.setValue(normalizedSectionIds, { emitEvent: false });
-        }
-
-        return this.loadExtensionsForSelection(normalizedSectionIds, coverageControls.extensionIds.value);
-      }),
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe();
-
-    coverageControls.extensionIds.valueChanges.pipe(
-      distinctUntilChanged((previous, current) => this.areNumberArraysEqual(previous, current)),
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe(extensionIds => {
-      if (this.isHydratingCoverage) {
-        return;
-      }
-
-      const normalizedExtensionIds = this.mergeMandatoryIds(extensionIds, this.availableExtensions());
-
-      if (!this.areNumberArraysEqual(extensionIds, normalizedExtensionIds)) {
-        coverageControls.extensionIds.setValue(normalizedExtensionIds, { emitEvent: false });
-      }
-    });
-  }
+  private bindCoverageSelection() { return this.references.bindCoverageSelection(); }
 
   private bindFrontingValidation(): void {
     this.form.controls.isFronting.valueChanges.pipe(
@@ -1069,122 +652,9 @@ export class FacultativeInformationComponent implements OnInit, PendingChangesAw
     });
   }
 
-  private loadCoverageChildren(mainCoverIds: number[], savedSectionIds: number[], savedExtensionIds: number[]) {
-    const validMainCoverIds = this.uniquePositiveNumberArray(mainCoverIds);
+  private loadCoverageChildren(mainCoverIds: number[], savedSectionIds: number[], savedExtensionIds: number[]) { return this.references.loadCoverageChildren(mainCoverIds, savedSectionIds, savedExtensionIds); }
 
-    if (!validMainCoverIds.length) {
-      this.clearCoverageChildren();
-      return of(null);
-    }
-
-    this.isSectionsLoading.set(true);
-    this.isExtensionsLoading.set(true);
-    this.sectionsError.set('');
-    this.extensionsError.set('');
-
-    return forkJoin({
-      sectionsByCoverage: forkJoin(validMainCoverIds.map(mainCoverId => this.contractsService.getCoverageChildren(mainCoverId, 'SECTION').pipe(
-        catchError(() => {
-          this.sectionsError.set('Sections could not be loaded for the selected coverages.');
-          return of([] as CoverageOption[]);
-        })
-      ))),
-      directExtensionsByCoverage: forkJoin(validMainCoverIds.map(mainCoverId => this.contractsService.getCoverageChildren(mainCoverId, 'EXTENSION').pipe(
-        catchError(() => {
-          this.extensionsError.set('Extensions could not be loaded for the selected coverages.');
-          return of([] as CoverageOption[]);
-        })
-      )))
-    }).pipe(
-      switchMap(({ sectionsByCoverage, directExtensionsByCoverage }) => {
-        const sections = this.uniqueCoverageOptions(sectionsByCoverage.flat().filter(section =>
-          section.level === 'SECTION'
-          && section.parentId != null
-          && validMainCoverIds.includes(section.parentId)
-          && section.relationType === 'HAS_SECTION'
-        ));
-        const directExtensions = this.uniqueCoverageOptions(directExtensionsByCoverage.flat().filter(extension =>
-          extension.level === 'EXTENSION'
-          && extension.parentId != null
-          && validMainCoverIds.includes(extension.parentId)
-          && extension.relationType === 'HAS_EXTENSION'
-        ));
-        this.sections.set(sections);
-        this.setSectionsEnabled(sections.length > 0);
-
-        const sectionIds = this.mergeMandatoryIds(savedSectionIds, sections);
-        this.form.controls.coverageSelection.controls.sectionIds.setValue(sectionIds, { emitEvent: false });
-        this.formSnapshot.set(this.createSnapshot());
-
-        return this.loadExtensionsForSelection(sectionIds, savedExtensionIds, directExtensions);
-      }),
-      finalize(() => {
-        this.isSectionsLoading.set(false);
-        this.isExtensionsLoading.set(false);
-      })
-    );
-  }
-
-  private loadExtensionsForSelection(sectionIds: number[], savedExtensionIds: number[], directExtensions?: CoverageOption[]) {
-    const mainCoverIds = this.uniquePositiveNumberArray(this.form.controls.coverageSelection.controls.coverageIds.value);
-    const validSectionIds = this.uniquePositiveNumberArray(sectionIds);
-
-    if (!mainCoverIds.length) {
-      this.extensions.set([]);
-      this.setExtensionsEnabled(false);
-      this.form.controls.coverageSelection.controls.extensionIds.setValue([], { emitEvent: false });
-      return of(null);
-    }
-
-    this.isExtensionsLoading.set(true);
-    if (!directExtensions) {
-      this.extensionsError.set('');
-    }
-
-    const directExtensions$ = directExtensions
-      ? of(directExtensions)
-      : forkJoin(mainCoverIds.map(mainCoverId => this.contractsService.getCoverageChildren(mainCoverId, 'EXTENSION').pipe(
-          catchError(() => {
-            this.extensionsError.set('Extensions could not be loaded for the selected coverages.');
-            return of([] as CoverageOption[]);
-          })
-        ))).pipe(map(results => this.uniqueCoverageOptions(results.flat())));
-
-    const sectionExtensionRequests = validSectionIds.map(sectionId =>
-      this.contractsService.getCoverageChildren(sectionId, 'EXTENSION').pipe(
-        catchError(() => {
-          this.extensionsError.set('Some section extensions could not be loaded.');
-          return of([] as CoverageOption[]);
-        })
-      )
-    );
-
-    return forkJoin([
-      directExtensions$,
-      sectionExtensionRequests.length > 0 ? forkJoin(sectionExtensionRequests) : of([] as CoverageOption[][])
-    ]).pipe(
-      tap(([mainCoverExtensions, sectionExtensions]) => {
-        const selectedMainCoverIds = new Set(mainCoverIds);
-        const selectedSectionIds = new Set(validSectionIds);
-        const extensions = this.uniqueCoverageOptions([...mainCoverExtensions, ...sectionExtensions.flat()].filter(extension => {
-          if (extension.level !== 'EXTENSION' || extension.parentId == null || extension.relationType !== 'HAS_EXTENSION') {
-            return false;
-          }
-
-          return selectedMainCoverIds.has(extension.parentId) || selectedSectionIds.has(extension.parentId);
-        }));
-        this.extensions.set(extensions);
-        this.setExtensionsEnabled(extensions.length > 0);
-
-        const validSavedExtensionIds = savedExtensionIds.filter(id => extensions.some(option => option.id === id));
-        const extensionIds = this.mergeMandatoryIds(validSavedExtensionIds, extensions);
-        this.form.controls.coverageSelection.controls.extensionIds.setValue(extensionIds, { emitEvent: false });
-        this.formSnapshot.set(this.createSnapshot());
-      }),
-      finalize(() => this.isExtensionsLoading.set(false)),
-      map(() => null)
-    );
-  }
+  private loadExtensionsForSelection(sectionIds: number[], savedExtensionIds: number[], directExtensions?: CoverageOption[]) { return this.references.loadExtensionsForSelection(sectionIds, savedExtensionIds, directExtensions); }
 
   private hydrateLoadedCoverage(contract: FacultativeContractResponse) {
     const coverage = contract.coverageSelection;
@@ -1445,170 +915,39 @@ export class FacultativeInformationComponent implements OnInit, PendingChangesAw
     }
   }
 
-  private syncCedentValidation(): void {
-    this.clearCedentSelectionError();
-  }
+  private syncCedentValidation() { return this.references.syncCedentValidation(); }
 
-  private hasSelectedCedent(): boolean {
-    return this.form.controls.counterpartyId.value != null && this.cedentSearchControl.value.trim() === this.selectedCedentName;
-  }
+  private hasSelectedCedent() { return this.references.hasSelectedCedent(); }
 
-  private getCedentLookupTerm(): string | null {
-    const trimmedValue = this.cedentSearchControl.value.trim();
+  private getCedentLookupTerm() { return this.references.getCedentLookupTerm(); }
 
-    if (!trimmedValue) {
-      return null;
-    }
+  private moveActiveCedent(direction: number) { return this.references.moveActiveCedent(direction); }
 
-    return this.hasSelectedCedent() ? null : trimmedValue;
-  }
+  private moveActiveMainCover(direction: number) { return this.references.moveActiveMainCover(direction); }
 
-  private moveActiveCedent(direction: number): void {
-    const results = this.cedentResults();
+  private groupCoverageOptionsByParent(options: CoverageOption[]) { return this.references.groupCoverageOptionsByParent(options); }
 
-    if (results.length === 0) {
-      this.activeCedentIndex.set(-1);
-      return;
-    }
+  private clearCoverageChildren() { return this.references.clearCoverageChildren(); }
 
-    const currentIndex = this.activeCedentIndex();
-    const nextIndex = currentIndex < 0
-      ? 0
-      : (currentIndex + direction + results.length) % results.length;
+  private setSectionsEnabled(isEnabled: boolean) { return this.references.setSectionsEnabled(isEnabled); }
 
-    this.activeCedentIndex.set(nextIndex);
-  }
+  private setExtensionsEnabled(isEnabled: boolean) { return this.references.setExtensionsEnabled(isEnabled); }
 
-  private moveActiveMainCover(direction: number): void {
-    const results = this.filteredCoverages();
+  private mergeMandatoryIds(selectedIds: number[], options: CoverageOption[]) { return this.references.mergeMandatoryIds(selectedIds, options); }
 
-    if (results.length === 0) {
-      this.activeMainCoverIndex.set(-1);
-      return;
-    }
+  private uniqueCoverageOptions(options: CoverageOption[]) { return this.references.uniqueCoverageOptions(options); }
 
-    const currentIndex = this.activeMainCoverIndex();
-    const nextIndex = currentIndex < 0
-      ? 0
-      : (currentIndex + direction + results.length) % results.length;
+  private findCoverageOption(options: CoverageOption[], id: number | null) { return this.references.findCoverageOption(options, id); }
 
-    this.activeMainCoverIndex.set(nextIndex);
-  }
+  private findCoverageOptions(options: CoverageOption[], ids: number[]) { return this.references.findCoverageOptions(options, ids); }
 
-  private groupCoverageOptionsByParent(options: CoverageOption[]): CoverageOptionGroup[] {
-    const groups = new Map<string, CoverageOption[]>();
+  private filterCoverageOptions(options: CoverageOption[], searchValue: string) { return this.references.filterCoverageOptions(options, searchValue); }
 
-    for (const option of options) {
-      const parentLabel = this.getCoverageParentLabel(option);
-      groups.set(parentLabel, [...(groups.get(parentLabel) ?? []), option]);
-    }
+  private isMainCoverageLevel(option: CoverageOption) { return this.references.isMainCoverageLevel(option); }
 
-    return Array.from(groups.entries()).map(([parentLabel, items]) => ({ parentLabel, items }));
-  }
+  private areNumberArraysEqual(previous: number[], current: number[]) { return this.references.areNumberArraysEqual(previous, current); }
 
-  private clearCoverageChildren(): void {
-    this.sections.set([]);
-    this.extensions.set([]);
-    this.sectionSearch.set('');
-    this.extensionSearch.set('');
-    this.sectionsError.set('');
-    this.extensionsError.set('');
-    this.form.controls.coverageSelection.controls.sectionIds.setValue([], { emitEvent: false });
-    this.form.controls.coverageSelection.controls.extensionIds.setValue([], { emitEvent: false });
-    this.setSectionsEnabled(false);
-    this.setExtensionsEnabled(false);
-  }
-
-  private setSectionsEnabled(isEnabled: boolean): void {
-    const control = this.form.controls.coverageSelection.controls.sectionIds;
-
-    if (isEnabled) {
-      control.enable({ emitEvent: false });
-    } else {
-      control.disable({ emitEvent: false });
-    }
-  }
-
-  private setExtensionsEnabled(isEnabled: boolean): void {
-    const control = this.form.controls.coverageSelection.controls.extensionIds;
-
-    if (isEnabled) {
-      control.enable({ emitEvent: false });
-    } else {
-      control.disable({ emitEvent: false });
-    }
-  }
-
-  private mergeMandatoryIds(selectedIds: number[], options: CoverageOption[]): number[] {
-    const availableIds = new Set(options.map(option => option.id));
-    const selectedAvailableIds = selectedIds.filter(id => availableIds.has(id));
-    const mandatoryIds = options.filter(option => option.isMandatory).map(option => option.id);
-
-    return [...new Set([...selectedAvailableIds, ...mandatoryIds])];
-  }
-
-  private uniqueCoverageOptions(options: CoverageOption[]): CoverageOption[] {
-    const seenIds = new Set<number>();
-
-    return options.filter(option => {
-      if (option.id <= 0 || seenIds.has(option.id)) {
-        return false;
-      }
-
-      seenIds.add(option.id);
-      return true;
-    });
-  }
-
-  private findCoverageOption(options: CoverageOption[], id: number | null): CoverageOption | null {
-    if (id == null) {
-      return null;
-    }
-
-    return options.find(option => option.id === id) ?? null;
-  }
-
-  private findCoverageOptions(options: CoverageOption[], ids: number[]): CoverageOption[] {
-    const selectedIds = new Set(ids);
-    return options.filter(option => selectedIds.has(option.id));
-  }
-
-  private filterCoverageOptions(options: CoverageOption[], searchValue: string): CoverageOption[] {
-    const search = searchValue.trim().toLowerCase();
-
-    if (!search) {
-      return options;
-    }
-
-    return options.filter(option => {
-      const description = option.description ?? option.name;
-      return option.code.toLowerCase().includes(search)
-        || option.name.toLowerCase().includes(search)
-        || description.toLowerCase().includes(search);
-    });
-  }
-
-  private isMainCoverageLevel(option: CoverageOption): boolean {
-    return option.level === 'MAIN' || option.level === 'MAIN_COVER';
-  }
-
-  private areNumberArraysEqual(previous: number[], current: number[]): boolean {
-    if (previous.length !== current.length) {
-      return false;
-    }
-
-    return previous.every((value, index) => value === current[index]);
-  }
-
-  private clearCedentSelectionError(): void {
-    if (!this.form.controls.counterpartyId.hasError('invalidSelection')) {
-      return;
-    }
-
-    const errors = { ...(this.form.controls.counterpartyId.errors ?? {}) };
-    delete errors['invalidSelection'];
-    this.form.controls.counterpartyId.setErrors(Object.keys(errors).length > 0 ? errors : null);
-  }
+  private clearCedentSelectionError() { return this.references.clearCedentSelectionError(); }
 
   private handleSaveError(error: HttpErrorResponse): void {
     if (error.status >= 500) {
@@ -1889,7 +1228,5 @@ export class FacultativeInformationComponent implements OnInit, PendingChangesAw
     return /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null;
   }
 
-  private uniquePositiveNumberArray(values: number[]): number[] {
-    return [...new Set(values.filter(value => Number.isInteger(value) && value > 0))];
-  }
+  private uniquePositiveNumberArray(values: number[]) { return this.references.uniquePositiveNumberArray(values); }
 }

@@ -1,0 +1,2 @@
+import {proportionalType} from './treaty-type.util';
+describe('Treaty API type aliases',()=>{it('resolves actual codes without changing other types',()=>{expect(proportionalType('QUOTA_SHARE')).toBe('QuotaShare');expect(proportionalType('TreatyProportionalSurplus')).toBe('Surplus');expect(proportionalType('Treaty','Quota Share')).toBe('QuotaShare');expect(proportionalType('XOL')).toBeNull();expect(proportionalType('Facultative')).toBeNull();});});

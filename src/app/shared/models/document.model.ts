@@ -23,12 +23,15 @@ export interface DocumentListItem {
   mimeType: string;
   fileSize: number | null;
   documentType: string;
+  confidentialityLevel?: string|null;
   createdAt: string;
   createdByName: string | null;
   downloadUrl?: string | null;
 }
 
 export interface DocumentUploadRequest {
+  documentType?: string;
+  confidentialityLevel?: string;
   fileName: string;
   mimeType: string;
   contentBase64: string;

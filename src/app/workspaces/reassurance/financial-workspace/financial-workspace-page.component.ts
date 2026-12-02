@@ -186,7 +186,7 @@ export class FinancialWorkspacePageComponent implements OnInit {
     } : null;
   });
   readonly selectedRemittanceRows = computed(() => this.remittances().filter(remittance => this.selectedRemittanceIds().has(this.getRemittanceId(remittance))));
-  readonly selectedPremiumTotal = computed(() => this.sumSelectedRemittanceMinorUnits(row => this.normalizeSourceType(row.sourceType) === 'PREMIUM'));
+  readonly selectedPremiumTotal = computed(() => this.sumSelectedRemittanceMinorUnits(row => ['PREMIUM','PROPORTIONALSTATEMENT'].includes(this.normalizeSourceType(row.sourceType))));
   readonly selectedAvoirTotal = computed(() => this.sumSelectedRemittanceMinorUnits(row => ['AVOIR', 'CLAIM'].includes(this.normalizeSourceType(row.sourceType))));
   readonly selectedRemittanceTotal = computed(() => this.sumSelectedRemittanceMinorUnits(() => true));
   readonly selectedRemittanceCurrency = computed(() => this.selectedRemittanceRows()[0]?.currencyCode ?? '');
@@ -2084,14 +2084,14 @@ export class FinancialWorkspacePageComponent implements OnInit {
 
     const compact = iban.replace(/\s+/g, '').toUpperCase();
     if (compact.length <= 8) {
-      return `${compact.slice(0, 2)}••••${compact.slice(-2)}`;
+      return `${compact.slice(0, 2)}â€¢â€¢â€¢â€¢${compact.slice(-2)}`;
     }
 
-    return `${compact.slice(0, 4)}••••••••${compact.slice(-4)}`;
+    return `${compact.slice(0, 4)}â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢${compact.slice(-4)}`;
   }
 
   getBankAccountOptionLabel(account: BankAccountResponse): string {
-    return `${account.bankName} — ${this.maskIban(account.iban)} — ${account.currencyCode}`;
+    return `${account.bankName} â€” ${this.maskIban(account.iban)} â€” ${account.currencyCode}`;
   }
 
   getReceiptBankAccountOptionLabel(account: BankAccountResponse): string {
@@ -2211,7 +2211,7 @@ export class FinancialWorkspacePageComponent implements OnInit {
   formatSignedRemittanceTotal(amount: number, currencyCode: string): string {
     const precision = this.getCurrencyPrecision(currencyCode);
     const value = new Intl.NumberFormat(undefined, { minimumFractionDigits: precision, maximumFractionDigits: precision }).format(Math.abs(amount));
-    const sign = amount > 0 ? '+' : amount < 0 ? '−' : '';
+    const sign = amount > 0 ? '+' : amount < 0 ? 'âˆ’' : '';
     return `${sign}${value} ${currencyCode}`.trim();
   }
 
@@ -2261,6 +2261,7 @@ export class FinancialWorkspacePageComponent implements OnInit {
 
   getRemittanceSourceLabel(remittance: RemittanceResponse): string {
     const source = this.normalizeSourceType(remittance.sourceType);
+    if (source === 'PROPORTIONALSTATEMENT') return 'Proportional statement';
     if (source === 'PREMIUM') return 'Premium';
     if (source === 'AVOIR') return 'Avoir';
     if (source === 'CLAIM') return 'Claim';
@@ -3018,7 +3019,7 @@ export class FinancialWorkspacePageComponent implements OnInit {
   }
 
   displayValue(value: string | null | undefined): string {
-    return value && value.trim() ? value : '—';
+    return value && value.trim() ? value : 'â€”';
   }
 
   private syncCorrespondentBankValidators(hasCorrespondentBank: boolean): void {
@@ -3136,7 +3137,7 @@ export class FinancialWorkspacePageComponent implements OnInit {
     const parts = [typeof message === 'string' && message.trim() ? message : this.getErrorMessage(error, fallback)];
     if (error.status) parts.push(`HTTP ${error.status}`);
     if (typeof traceId === 'string' && traceId.trim()) parts.push(`Trace ID: ${traceId}`);
-    return parts.join(' · ');
+    return parts.join(' Â· ');
   }
 
   private getConfirmTransferErrorMessage(error: HttpErrorResponse): string {

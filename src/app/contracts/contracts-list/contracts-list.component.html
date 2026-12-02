@@ -224,10 +224,10 @@
                 <td class="px-4 py-4 text-iris-slate">{{ contract.inceptionDate | date:'mediumDate' }}</td>
                 <td class="px-4 py-4 text-iris-slate">{{ contract.expiryDate | date:'mediumDate' }}</td>
                 <td class="px-4 py-4 text-right">
-                  @if (isFacultative(contract)) {
+                  @if (canViewDetails(contract)) {
                     <a [routerLink]="getDetailsRoute(contract)" [queryParams]="getDetailsQueryParams(contract)" class="text-sm font-bold text-iris-teal transition hover:text-iris-navy">View details</a>
                   } @else {
-                    <span class="text-iris-slate">N/A</span>
+                    <button type="button" disabled class="text-iris-slate">View details</button>
                   }
                 </td>
               </tr>
@@ -265,7 +265,7 @@
               <div><dt class="font-bold text-iris-navy">Inception</dt><dd class="mt-1 text-iris-slate">{{ contract.inceptionDate | date:'mediumDate' }}</dd></div>
               <div><dt class="font-bold text-iris-navy">Expiry</dt><dd class="mt-1 text-iris-slate">{{ contract.expiryDate | date:'mediumDate' }}</dd></div>
             </dl>
-            @if (isFacultative(contract)) {
+            @if (canViewDetails(contract)) {
               <a [routerLink]="getDetailsRoute(contract)" [queryParams]="getDetailsQueryParams(contract)" class="mt-5 inline-flex text-sm font-bold text-iris-teal">View details</a>
             }
           </article>

@@ -1,3 +1,4 @@
+import { proportionalType } from '../../shared/models/treaty-type.util';
 import { DatePipe, NgClass } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
@@ -241,14 +242,18 @@ export class ContractsListComponent implements OnInit {
     return getContractStatusDisplay(contract.status);
   }
 
-  getDetailsRoute(contract: ContractListItem): string {
+  canViewDetails(contract:ContractListItem):boolean { return Number.isInteger(contract.idContract) && contract.idContract>0 && (this.isFacultative(contract)||!!proportionalType(contract.contractType,contract.typeOfBusiness)); }
+  getDetailsRoute(contract: ContractListItem): string | null {
+    if(!this.canViewDetails(contract))return null;
+    if(proportionalType(contract.contractType,contract.typeOfBusiness)) return `/workspace/reassurance/${this.isBackOfficeMode()?'back-officer':'front-officer'}/contracts/proportional/${contract.idContract}`;
+
     return this.isBackOfficeMode()
       ? `/workspace/reassurance/back-officer/contracts/${contract.idContract}/overview`
       : this.overviewRoute();
   }
 
   getDetailsQueryParams(contract: ContractListItem): { contractId: number } | null {
-    return this.isBackOfficeMode() ? null : { contractId: contract.idContract };
+    return !this.canViewDetails(contract)||this.isBackOfficeMode()||proportionalType(contract.contractType,contract.typeOfBusiness) ? null : { contractId: contract.idContract };
   }
 
   getStatusClasses(status: string): string {

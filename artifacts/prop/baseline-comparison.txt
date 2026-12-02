@@ -1,0 +1,16 @@
+Final suite failures match original HEAD: True
+Final: 14; original HEAD: 14
+allows same-reinsurer Premium and Avoir rows and displays backend signed totals
+closes the mobile navigation when Escape is handled
+does not show the Create Contract button for other roles
+downloads a Credit Note using only the selected Avoir ID
+downloads the selected invoice and only disables its row without navigating
+keeps the Download Debit Note header button visible for a bound Back Officer contract
+loads the dashboard summary on initialization
+pairs partially, displays backend remittance lines, closes the modal, and opens Outgoing Remittances
+rejects a panels response that belongs to a different contract
+renders real totals, including zero values, workflow, and recent contracts
+renders the four Front Officer navigation destinations
+shows Download Avoir and calls only the Avoir PDF endpoint with the Avoir ID
+shows an error state and can retry the dashboard request
+shows the Create New Contract button for Front Officer users

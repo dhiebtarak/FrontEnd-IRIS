@@ -50,10 +50,12 @@ describe('ContractTypeSelectionComponent', () => {
     fixture.detectChanges();
   });
 
-  it('renders four contract cards and only enables continuing for Facultative', () => {
+  it('shows family-specific cards and respects reference availability', () => {
     const buttons = fixture.nativeElement.querySelectorAll('section button[type="button"]');
     expect(component.contractTypes().length).toBe(4);
-    expect(buttons.length).toBeGreaterThanOrEqual(4);
+    expect(buttons.length).toBeGreaterThanOrEqual(3);
+    component.selectedFamily.set('Treaty');
+    expect(component.visibleTypes()).toHaveLength(3);
     expect(component.canContinue).toBe(false);
 
     component.selectType(contractTypes[0]);

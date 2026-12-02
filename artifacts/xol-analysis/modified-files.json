@@ -1,0 +1,16 @@
+﻿[
+    ".gitignore",
+    "src/app/app.routes.ts",
+    "src/app/contracts/contract-overview/contract-overview.component.spec.ts",
+    "src/app/contracts/contract-type-selection/contract-type-selection.component.html",
+    "src/app/contracts/contract-type-selection/contract-type-selection.component.spec.ts",
+    "src/app/contracts/contract-type-selection/contract-type-selection.component.ts",
+    "src/app/contracts/contracts-list/contracts-list.component.html",
+    "src/app/contracts/contracts-list/contracts-list.component.ts",
+    "src/app/shared/services/contracts.service.spec.ts",
+    "src/app/shared/services/contracts.service.ts",
+    "src/app/shared/services/financial-workflow.service.spec.ts",
+    "src/app/workspaces/reassurance/financial-workspace/financial-workspace-page.component.spec.ts",
+    "src/app/workspaces/reassurance/front-officer/front-officer-layout.component.spec.ts",
+    "src/app/workspaces/reassurance/front-officer/front-officer-workspace.component.spec.ts"
+]

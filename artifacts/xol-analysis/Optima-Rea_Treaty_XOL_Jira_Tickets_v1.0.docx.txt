@@ -1,0 +1,345 @@
+OPTIMA-REA  ·  JIRA TICKETS
+XOL treaties
+Ticket list
+Key
+Title
+User
+Screen
+Depends on
+XOL-01
+Contract type — XOL option
+Front Officer
+01
+PROP-01, PROP-02
+XOL-02
+XOL information form
+Front Officer
+07
+XOL-01
+XOL-03
+Add / edit layer modal
+Front Officer · Back Officer
+08
+XOL-02
+XOL-04
+XOL contract page — layers and adjustment
+Front Officer
+13
+XOL-02, XOL-03
+XOL-05
+Treaty documents modal — XOL
+Front Officer
+10
+PROP-10, XOL-04
+XOL-06
+Reinsurer tab — XOL
+Front Officer
+21
+PROP-11, XOL-04
+XOL-07
+Installment follow-up
+Back Officer
+17
+XOL-03, XOL-04
+XOL-08
+Reinsurer closings — XOL
+Back Officer
+18
+PROP-14, XOL-03, XOL-06
+XOL-09
+Year-end adjustment modal
+Back Officer
+16
+XOL-04
+Tickets
+XOL-01  ·  Contract type — XOL option
+Type
+User
+Screen
+Depends on
+Attach
+Story
+Front Officer
+01
+PROP-01, PROP-02
+01_type_v2.png
+GOAL
+Start an XOL treaty from the contract type screen.
+FIELDS
+Treaty type card XOL (Excess of loss), next to Quota Share and Surplus.
+Treaty list (PROP-01): type column and filter show XOL.
+RULES
+Treaty → XOL → Continue to Information → XOL form (XOL-02).
+Badge Available now / Coming soon comes from the reference-data API.
+Label is XOL, never "Non-Proportional".
+DONE WHEN
+XOL opens the XOL form.
+XOL treaties show as XOL in the list.
+OPEN
+XOL shows "Coming soon" on the picture; switch when XOL is live [TBC].
+SCREEN
+
+Screen 01 · 01_type_v2.png · mock data
+XOL-02  ·  XOL information form
+Type
+User
+Screen
+Depends on
+Attach
+Story
+Front Officer
+07
+XOL-01
+07_xol_information_v3.png
+GOAL
+Create an XOL treaty with status Draft.
+FIELDS
+1 General: contract name, cedent (search), currency, inception date + expiry date (same row), reception date, type of business (read-only "Treaty – XOL"), status (read-only "Draft").
+2 Treaty terms: coverages (multi-select, grouped by main class), XoL type (list), loss basis (list), treaty year, territories excluded, event definition + hours clause (event window, hours) on the same row.
+3 Contract layers: + Add layer (XOL-03). Table: layer, cover xs retention, EPI, MDP, rate, ROL, reinst., cash loss, install.
+4 Participation: written share %, signed share %.
+5 Internal memo: optional, max 500 characters, counter.
+Contract Snapshot (right): UMR, name, cedent, currency, period, XoL type, number of layers, status.
+RULES
+No "territories covered" field.
+Click a layer row → opens / closes its installments: installment, expected settlement, amount, settlement date ("—" if not paid).
+Cash loss shown as an amount.
+UMR generated on Create Contract. Save Draft at any time.
+Create Contract → status Draft, opens the contract page (XOL-04).
+DONE WHEN
+Layers added in XOL-03 show in the table.
+Rows open and close.
+
+CHANGES : section 4 and section 3 need to switch places and the numbers that show up in the layer table need to be due to us/in our percentage 
+SCREEN
+
+
+Screen 07 · 07_xol_information_v3.png · mock data
+XOL-03  ·  Add / edit layer modal
+Type
+User
+Screen
+Depends on
+Attach
+Story
+Front Officer · Back Officer
+08
+XOL-02
+08_xol_add_layer_modal_v3.png
+GOAL
+Define one layer, its installments and reinstatements. Record installment payments.
+FIELDS
+Cover (cession) + retention (XS) on the same row. Capacity under them (calc).
+Annual treaty capacity, EPI, MDP.
+Adjustable premium rate % + ROL (calc). Chargement under the rate (e.g. 80/100).
+Cash loss clause (amount).
+Installments: number, then table: installment, expected settlement date, amount, settlement date (when paid).
+Reinstatements: number, then one row per reinstatement (n of N) with a condition.
+Buttons: Cancel, Save layer.
+RULES
+A layer needs both a cover and a retention.
+Capacity = cover + retention.
+ROL = (rate × EPI) ÷ cover.
+Reinstatement condition: pro rata on capacity and period | pro rata on capacity | free.
+Number of installments / reinstatements = number of rows.
+Opened by + Add layer (XOL-02) or Edit layer (XOL-04).
+Payment: Back Officer enters the settlement date in Edit layer → installment Paid, reinsurer closings created (XOL-08).
+Example: 4 000 000 + 1 000 000 = 5 000 000; 5,26% × 2 000 000 ÷ 4 000 000 = 2,63%.
+DONE WHEN
+Capacity and ROL recalculate live.
+Rows follow the numbers entered.
+Settlement date entry triggers the closings.
+OPEN
+Meaning of chargement and where it is used [TBC].
+Installment amounts must total the MDP [TBC].
+CHANGES : chargement is in french need it to be in english 
+SCREEN
+
+Screen 08 · 08_xol_add_layer_modal_v3.png · mock data
+XOL-04  ·  XOL contract page — layers and adjustment
+Type
+User
+Screen
+Depends on
+Attach
+Story
+Front Officer
+13
+XOL-02, XOL-03
+13_xol_contract_page_v4.png
+GOAL
+Track the treaty layer by layer and installment by installment.
+FIELDS
+Header: contract name, pills UMR · XOL · status, cedent. Buttons: Documents (XOL-05), Apply Adjustment (XOL-09), Add Claim.
+Tabs: Contract Overview + one tab per reinsurer on the panel (XOL-06).
+Layer management: layer, cover xs retention, capacity, our share (% · amount), EPI, MDP, rate, ROL, reinst., install., Edit layer.
+Open layer → installments: installment, period, expected settlement, settlement date, currency, amount, status.
+Year-end adjustment (per layer): layer, EPI, achieved premium, adjusted premium, status.
+RULES
+Our share = share % × capacity. Example: 3% × 5 000 000 = 150 000.
+Installment status: Paid (settlement date entered), Overdue (expected date passed, not paid), Pending (not due yet).
+No settlement date → "Not paid".
+One layer at a time. Next layer shows Awaiting activation until activated.
+Adjustment is per layer, not per installment.
+Add Claim: button only, its screen is not in this set.
+DONE WHEN
+Statuses follow the dates.
+Our share recalculates from the layer.
+OPEN
+Who activates the next layer, and when [TBC].
+Share used for our share: written or signed [TBC].
+Installment period: treaty period split by number of installments, as in the sample [TBC].
+Contract identity and coverage cards as on PROP-05 [TBC].
+SCREEN
+
+Screen 13 · 13_xol_contract_page_v4.png · mock data
+XOL-05  ·  Treaty documents modal — XOL
+Type
+User
+Screen
+Depends on
+Attach
+Story
+Front Officer
+10
+PROP-10, XOL-04
+10_documents_modal.png
+GOAL
+Same modal as PROP-10, opened from the XOL contract page.
+FIELDS
+Checklist: offer emails, confirmation emails, signed slip, treaty statements.
+Upload: document type, confidentiality level Internal | Restricted | Confidential, file.
+RULES
+Reuse PROP-10. No XOL-specific logic.
+DONE WHEN
+Opens from the Documents button of the XOL contract page.
+OPEN
+"Treaty statements" in the XOL checklist [TBC].
+SCREEN
+
+Screen 10 · 10_documents_modal.png · mock data
+XOL-06  ·  Reinsurer tab — XOL
+Type
+User
+Screen
+Depends on
+Attach
+Story
+Front Officer
+21
+PROP-11, XOL-04
+21_reinsurer_tab_xol.png
+GOAL
+One tab per reinsurer on the panel. Placement, brokerage and layers.
+FIELDS
+Card: "Reinsurer placement", reinsurer name, badge "Status: <panel status>", Documents button.
+Rows in this order: reinsurance company name, role, written share, signed share, brokerage IRIS (input), other deductions %, other deductions amount, reinsurance premium reference, panel status.
+Layers table: layer, cover xs retention, adjustable rate, MDP, brokerage, net premium, status.
+RULES
+Brokerage IRIS: entered by the user (10% on XOL), applies to all layers. Never calculated automatically.
+Brokerage per layer = MDP × brokerage %.
+Net premium per layer = MDP − brokerage − other deductions (calc).
+Amounts at 100% of the layer. Shares = share of the treaty.
+Layer status: In progress | Awaiting activation.
+Example: 96 000 − 9 600 = 86 400.
+Reinsurer closings read the brokerage from here (XOL-08).
+DONE WHEN
+Brokerage change recalculates every layer.
+One tab per reinsurer on the panel.
+OPEN
+Screen where panel rows are added [TBC].
+SCREEN
+
+Screen 21 · 21_reinsurer_tab_xol.png · mock data
+XOL-07  ·  Installment follow-up
+Type
+User
+Screen
+Depends on
+Attach
+Story
+Back Officer
+17
+XOL-03, XOL-04
+17_installment_follow_up_xol_v2.png
+GOAL
+Follow XOL installments waiting for the cedent payment.
+FIELDS
+Search: UMR or cedent. Filters: status, currency.
+Columns: contract, cedent, layer, installment (n of N), currency, amount expected, status, overdue days, last reminder, Send reminder.
+RULES
+Only the layer in progress. Next layer starts once activated.
+Overdue days = today − expected settlement date. Pending → "—".
+Automatic reminder at the set interval, 15 days by default.
+Payment is recorded in Edit layer (XOL-03), not here.
+Example: expected 1 mai, position 30 mai → 29 overdue days.
+DONE WHEN
+Paid installments leave the list.
+Reminder date updates on send.
+SCREEN
+
+Screen 17 · 17_installment_follow_up_xol_v2.png · mock data
+XOL-08  ·  Reinsurer closings — XOL
+Type
+User
+Screen
+Depends on
+Attach
+Story
+Back Officer
+18
+PROP-14, XOL-03, XOL-06
+18_reinsurer_closings_xol_v3.png
+GOAL
+Validate one closing per reinsurer for each paid installment.
+FIELDS
+Header: source (premium · layer), installment (n of N), amount (100%), settlement date, brokerage "From each reinsurer tab".
+Table: reinsurer, share, premium signed line, brokerage %, deductions, net payable, status, Validate draft. Totals row.
+RULES
+Created when an installment is paid (settlement date in XOL-03).
+One draft per confirmed panel row.
+Premium signed line = installment amount × reinsurer share.
+Brokerage % read from the reinsurer tab (XOL-06). Read-only here.
+Deductions = premium signed line × brokerage %.
+Net payable = premium signed line − deductions.
+Example: 32 000 × 40% = 12 800; brokerage 1 280; net 11 520. Totals: 32 000 / 3 200 / 28 800.
+DONE WHEN
+Totals match the rows.
+Each row validates on its own.
+OPEN
+Share basis: here share of the IRIS placement (40%), on the reinsurer tab share of the treaty (1,2%) [TBC].
+SCREEN
+
+Screen 18 · 18_reinsurer_closings_xol_v3.png · mock data
+XOL-09  ·  Year-end adjustment modal
+Type
+User
+Screen
+Depends on
+Attach
+Story
+Back Officer
+16
+XOL-04
+16_adjustment_modal_v2.png
+GOAL
+Apply the year-end premium adjustment, per layer.
+FIELDS
+Header: contract · treaty year.
+Layer selector.
+Read-only: EPI, adjustable premium rate, chargement, installments paid (n of N).
+Inputs: achieved premium income, adjustment date, adjustment amount.
+Buttons: Cancel, Apply adjustment.
+RULES
+Achieved premium > EPI → Additional premium due.
+Otherwise → zero adjustment recorded; sending it to the cedent is optional.
+Result shows in the year-end adjustment table of that layer (XOL-04).
+Opened by Apply Adjustment on the contract page.
+DONE WHEN
+Result message follows achieved premium vs EPI.
+Adjusted premium shows for the right layer.
+OPEN
+Adjustment amount formula (rate, chargement, MDP) [TBC].
+SCREEN
+
+Screen 16 · 16_adjustment_modal_v2.png · mock data
