@@ -67,12 +67,17 @@ import { ContractStyleDirective } from '../shared/contract-style.directive';
                   {{ row.daysOutstanding ?? 'Pending agreed starting date' }}
                 </td>
                 <td contractStyle="td">
-                  {{ row.lastReminder ? (row.lastReminder | date: 'mediumDate') : 'Not sent' }}
+                  {{ row.lastReminder ? (row.lastReminder | date: 'dd/MM/yyyy') : 'Not sent' }}
                 </td>
                 <td contractStyle="td">
-                  <a contractStyle="button" [routerLink]="['/workspace/reassurance/back-officer/contracts/proportional', row.contractId]">{{
-                    row.status === 'Submitted' ? 'Send reminder / Record closing' : 'Open'
-                  }}</a>
+                  <a
+                    contractStyle="button"
+                    [routerLink]="[
+                      '/workspace/reassurance/back-officer/contracts/proportional',
+                      row.contractId,
+                    ]"
+                    >{{ row.status === 'Submitted' ? 'Send reminder / Record closing' : 'Open' }}</a
+                  >
                 </td>
               </tr>
             } @empty {
@@ -102,8 +107,9 @@ import { ContractStyleDirective } from '../shared/contract-style.directive';
         </button>
       </div>
       <p contractStyle="hint">
-        Automatic reminders repeat every 15 days after the first explicit reminder. The initial
-        overdue starting rule awaits Product Owner confirmation.
+        Unreceived statements trigger alerts on their expected statement and settlement dates (UTC),
+        with catch-up for missed dates. Closing reminders repeat every 15 days after the first
+        explicit reminder.
       </p>
     </section>
   </main>`,

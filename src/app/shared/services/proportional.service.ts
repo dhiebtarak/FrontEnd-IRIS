@@ -1,3 +1,5 @@
+import { UpdateContractPanelRequest } from '../models/contract.model';
+import { PropPanelOverview } from '../models/proportional.model';
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import {
@@ -11,7 +13,9 @@ import {
   PropStatementInput,
   PropCalculation,
   PropStatementItem,
+  PropStatement,
   PropFollowUp,
+  PropPanelStatementView,
 } from '../models/proportional.model';
 @Injectable({ providedIn: 'root' })
 export class ProportionalService {
@@ -48,8 +52,27 @@ export class ProportionalService {
       params: { search, status, page },
     });
   }
+  previewPanel(
+    id: number,
+    request: Pick<
+      UpdateContractPanelRequest,
+      'writtenSharePct' | 'signedSharePct' | 'brokeragePct' | 'otherDeductionsPercentage'
+    >,
+  ) {
+    return this.http.post<PropPanelOverview>(`${this.url}/${id}/panels/preview`, request);
+  }
   items() {
     return this.http.get<PropStatementItem[]>(`${this.url}/statement-items`);
+  }
+  panelStatement(id: number, panelId: number, statementId: number) {
+    return this.http.get<PropPanelStatementView>(
+      `${this.url}/${id}/panels/${panelId}/statements/${statementId}`,
+    );
+  }
+  exportPanelStatement(id: number, panelId: number, statementId: number) {
+    return this.http.get(`${this.url}/${id}/panels/${panelId}/statements/${statementId}/excel`, {
+      responseType: 'blob',
+    });
   }
   calculate(id: number, statementId: number, r: PropStatementInput) {
     return this.http.post<PropCalculation>(
@@ -57,19 +80,44 @@ export class ProportionalService {
       r,
     );
   }
+  addStatement(id: number, statementId: number, version: number) {
+    return this.http.post<PropContract>(`${this.url}/${id}/statements/${statementId}/additional`, {
+      version,
+    });
+  }
+  prepareAdditionalStatement(id: number, sourceStatementId: number) {
+    return this.http.get<PropStatement>(
+      `${this.url}/${id}/statements/${sourceStatementId}/additional/preview`,
+    );
+  }
+  calculateAdditionalStatement(id: number, sourceStatementId: number, request: PropStatementInput) {
+    return this.http.post<PropCalculation>(
+      `${this.url}/${id}/statements/${sourceStatementId}/additional/calculate`,
+      request,
+    );
+  }
+  saveAdditionalStatement(id: number, sourceStatementId: number, request: PropStatementInput) {
+    return this.http.post<PropContract>(
+      `${this.url}/${id}/statements/${sourceStatementId}/additional/save`,
+      request,
+    );
+  }
   statement(id: number, statementId: number, r: PropStatementInput) {
     return this.http.put<PropContract>(`${this.url}/${id}/statements/${statementId}`, r);
   }
-  closing(
-    id: number,
-    statementId: number,
-    version: number,
-    premiumReference: string,
-    issueDate: string,
-  ) {
+  deleteStatement(id: number, statementId: number, version: number) {
+    return this.http.delete<PropContract>(`${this.url}/${id}/statements/${statementId}`, {
+      body: { version },
+    });
+  }
+  exportStatement(id: number, statementId: number) {
+    return this.http.get(`${this.url}/${id}/statements/${statementId}/excel`, {
+      responseType: 'blob',
+    });
+  }
+  closing(id: number, statementId: number, version: number, issueDate: string) {
     return this.http.post<PropContract>(`${this.url}/${id}/statements/${statementId}/closing`, {
       version,
-      premiumReference,
       issueDate,
     });
   }

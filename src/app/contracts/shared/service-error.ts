@@ -1,5 +1,5 @@
 /** Supports both IRIS service errors and ASP.NET validation ProblemDetails. */
-export function serviceErrorMessage(error: unknown, fallback: string): string {
+export function serviceErrorMessages(error: unknown, fallback: string): string[] {
   const record = (value: unknown): Record<string, unknown> =>
     value !== null && typeof value === 'object' ? (value as Record<string, unknown>) : {};
   const body = record(record(error)['error']);
@@ -14,5 +14,9 @@ export function serviceErrorMessage(error: unknown, fallback: string): string {
       : typeof body['title'] === 'string'
         ? body['title']
         : fallback;
-  return [message, ...details].join(' ');
+  return [...new Set([message, ...details])];
+}
+
+export function serviceErrorMessage(error: unknown, fallback: string): string {
+  return serviceErrorMessages(error, fallback).join(' ');
 }

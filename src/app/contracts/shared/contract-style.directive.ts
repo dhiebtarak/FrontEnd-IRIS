@@ -19,6 +19,8 @@ export const CONTRACT_UI = {
     'w-full min-w-0 rounded-2xl border border-iris-border bg-white px-4 py-3 text-sm text-iris-navy outline-none transition focus:border-iris-teal focus:ring-4 focus:ring-sky-100 read-only:bg-iris-bg',
   button:
     'inline-flex items-center justify-center gap-2 rounded-xl border border-iris-border bg-white px-5 py-3 text-sm font-semibold text-iris-navy transition hover:border-iris-navy-light disabled:cursor-not-allowed disabled:opacity-60',
+  configuredButton:
+    'inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-5 py-3 text-sm font-semibold text-emerald-800 transition hover:border-emerald-500 hover:bg-emerald-100 disabled:cursor-not-allowed',
   primary:
     'inline-flex items-center justify-center gap-2 rounded-xl bg-iris-teal px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-sky-200 transition hover:bg-iris-teal-light disabled:cursor-not-allowed disabled:opacity-60',
   toolbar: 'flex flex-wrap items-center justify-between gap-3',

@@ -33,14 +33,20 @@
               [readOnly]="c.isBackOfficer"
             /><button
               type="button"
-              contractStyle="button"
+              [contractStyle]="configurationFilled('reserves') ? 'configuredButton' : 'button'"
+              [attr.title]="
+                configurationFilled('reserves') ? 'Configuration saved' : 'Not configured'
+              "
               (click)="configure('reserves')"
               [disabled]="c.isBackOfficer"
             >
               Reserves</button
             ><button
               type="button"
-              contractStyle="button"
+              [contractStyle]="configurationFilled('profit') ? 'configuredButton' : 'button'"
+              [attr.title]="
+                configurationFilled('profit') ? 'Configuration saved' : 'Not configured'
+              "
               (click)="configure('profit')"
               [disabled]="c.isBackOfficer"
             >
@@ -69,7 +75,7 @@
     </div>
   </header>
   <main [contractStyle]="editing() ? 'container' : 'overview'">
-    @if (error()) {
+    @if (error() && (!editing() || !errorDetails().length)) {
       <p contractStyle="error" role="alert">{{ error() }}</p>
     }
     @if (loading()) {
@@ -101,12 +107,6 @@
                   }
                 </select></label
               >
-              <label contractStyle="field"
-                >Type of business<input
-                  contractStyle="input"
-                  readonly
-                  [value]="'Treaty - ' + title()"
-              /></label>
               <label contractStyle="field"
                 >Inception date<input
                   contractStyle="input"
@@ -144,21 +144,56 @@
                     >{{ field.label
                     }}<input
                       contractStyle="input"
+                      irisNumber
                       inputmode="decimal"
                       [formControlName]="field.key"
                   /></label>
                 }
-                <label contractStyle="field"
-                  >Retention amount<input
+                <label contractStyle="field" class="md:col-span-2"
+                  >EPI<input
                     contractStyle="input"
-                    readonly
-                    [value]="money(financials()?.retentionAmount)" /></label
-                ><label contractStyle="field"
-                  >Cession amount<input
-                    contractStyle="input"
-                    readonly
-                    [value]="money(financials()?.cessionAmount)"
+                    irisNumber
+                    inputmode="decimal"
+                    formControlName="epi"
                 /></label>
+                <div
+                  data-share-column="retention"
+                  class="min-w-0 space-y-4 rounded-2xl border border-iris-border/50 p-4"
+                >
+                  <label contractStyle="field"
+                    >Retention %<input
+                      contractStyle="input"
+                      irisNumber
+                      inputmode="decimal"
+                      formControlName="retentionPct"
+                      readonly
+                      aria-label="Retention percentage calculated from cession"
+                  /></label>
+                  <label contractStyle="field"
+                    >Retention amount<input
+                      contractStyle="input"
+                      readonly
+                      [value]="money(financials()?.retentionAmount)"
+                  /></label>
+                </div>
+                <div
+                  data-share-column="cession"
+                  class="min-w-0 space-y-4 rounded-2xl border border-iris-border/50 p-4"
+                >
+                  <label contractStyle="field"
+                    >Cession %<input
+                      contractStyle="input"
+                      irisNumber
+                      inputmode="decimal"
+                      formControlName="cessionPct"
+                  /></label>
+                  <label contractStyle="field"
+                    >Cession amount<input
+                      contractStyle="input"
+                      readonly
+                      [value]="money(financials()?.cessionAmount)"
+                  /></label>
+                </div>
               </div>
               @if (financials()?.percentagesTotalValid === false) {
                 <p class="mt-2 text-sm text-rose-700" role="alert">
@@ -166,41 +201,64 @@
                 </p>
               }
             } @else {
+              <p contractStyle="hint">
+                Enter any two values; the third is calculated automatically. Editing a calculated
+                value uses your two most recently entered values.
+              </p>
+              @if (surplusPreviewError()) {
+                <p contractStyle="error" role="alert">{{ surplusPreviewError() }}</p>
+              }
               <div contractStyle="grid">
                 <label class="md:col-span-2" contractStyle="field"
                   >Cedent retention<input
                     contractStyle="input"
+                    irisNumber
                     inputmode="decimal"
-                    formControlName="cedentRetention" /></label
+                    formControlName="cedentRetention"
+                    (input)="surplusFieldEdited('cedentRetention')" /></label
                 ><label contractStyle="field"
                   >Maximum cession<input
                     contractStyle="input"
+                    irisNumber
                     inputmode="decimal"
-                    formControlName="maximumCession" /></label
-                ><label contractStyle="field"
-                  >Limit capacity<input
-                    contractStyle="input"
-                    inputmode="decimal"
-                    formControlName="limitCapacity" /></label
-                ><label class="md:col-span-2" contractStyle="field"
-                  >Co-insurance %<input
-                    contractStyle="input"
-                    inputmode="decimal"
-                    formControlName="coInsurancePct" /></label
+                    formControlName="maximumCession"
+                    (input)="surplusFieldEdited('maximumCession')"
+                  />
+                  <button
+                    type="button"
+                    class="self-start text-xs text-iris-teal underline"
+                    (click)="useCalculatedCession()"
+                  >
+                    Use automatic calculation
+                  </button></label
                 ><label contractStyle="field"
                   >Number of surplus lines<input
                     class="max-w-40"
                     contractStyle="input"
-                    type="number"
+                    irisNumber
+                    [irisNumberDigits]="0"
+                    inputmode="numeric"
                     min="0"
-                    formControlName="numberOfSurplusLines" /></label
+                    formControlName="numberOfSurplusLines"
+                    (input)="surplusFieldEdited('numberOfSurplusLines')" /></label
                 ><label class="md:col-span-2 font-bold" contractStyle="field"
                   >Treaty capacity<input
                     contractStyle="input"
                     readonly
                     [value]="money(financials()?.capacity)" /></label
-                ><label contractStyle="field"
-                  >EPI<input contractStyle="input" inputmode="decimal" formControlName="epi"
+                ><label class="md:col-span-2" contractStyle="field"
+                  >EPI<input
+                    contractStyle="input"
+                    irisNumber
+                    inputmode="decimal"
+                    formControlName="epi"
+                /></label>
+                <label class="md:col-span-2" contractStyle="field"
+                  >Co-insurance %<input
+                    contractStyle="input"
+                    irisNumber
+                    inputmode="decimal"
+                    formControlName="coInsurancePct"
                 /></label>
               </div>
             }
@@ -212,6 +270,7 @@
               <label contractStyle="field"
                 >Starting commission %<input
                   contractStyle="input"
+                  irisNumber
                   inputmode="decimal"
                   formControlName="startingCommissionPct" /></label
               ><label contractStyle="field"
@@ -226,6 +285,7 @@
                     >{{ field.label
                     }}<input
                       contractStyle="input"
+                      irisNumber
                       inputmode="decimal"
                       [formControlName]="field.key"
                   /></label>
@@ -240,50 +300,17 @@
               <label contractStyle="field"
                 >Written share %<input
                   contractStyle="input"
+                  irisNumber
                   inputmode="decimal"
                   formControlName="writtenSharePct" /></label
               ><label contractStyle="field"
                 >Signed share %<input
                   contractStyle="input"
+                  irisNumber
                   inputmode="decimal"
                   formControlName="signedSharePct"
               /></label>
             </div>
-            <details class="mt-5">
-              <summary class="cursor-pointer text-sm font-semibold text-iris-navy">
-                Calculation bases
-              </summary>
-              <div contractStyle="grid">
-                <label contractStyle="field"
-                  >Statement share basis<select contractStyle="input" formControlName="shareBasis">
-                    <option value="Signed">Signed share</option>
-                    <option value="Written">Written share</option>
-                  </select></label
-                ><label contractStyle="field"
-                  >Premium base<select contractStyle="input" formControlName="premiumBase">
-                    <option value="Premium">Statement premium</option>
-                    <option value="EarnedPremium">Earned premium</option>
-                  </select></label
-                ><label contractStyle="field"
-                  >Claim reserve base<select
-                    contractStyle="input"
-                    formControlName="claimReserveBase"
-                  >
-                    <option [ngValue]="null">Not configured</option>
-                    @for (b of basisChoices; track b.value) {
-                      <option [value]="b.value">{{ b.label }}</option>
-                    }
-                  </select></label
-                ><label contractStyle="field"
-                  >Loss ratio base<select contractStyle="input" formControlName="lossRatioBase">
-                    <option [ngValue]="null">Use reported loss ratio</option>
-                    @for (b of basisChoices; track b.value) {
-                      <option [value]="b.value">{{ b.label }}</option>
-                    }
-                  </select></label
-                >
-              </div>
-            </details>
           </section>
           <section contractStyle="card">
             <p contractStyle="eyebrow">Section 05</p>
@@ -296,8 +323,22 @@
                 maxlength="500"
               ></textarea>
             </label>
-            <p contractStyle="hint">{{ value().memo?.length ?? 0 }} / 500</p>
+            <p contractStyle="hint">{{ value().memo.length }} / 500</p>
           </section>
+          @if (errorDetails().length) {
+            <section
+              id="contract-form-errors"
+              class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-900"
+              aria-label="Contract validation errors"
+            >
+              <p class="font-bold">Please correct the following before continuing:</p>
+              <ul class="mt-2 list-disc space-y-1 pl-5">
+                @for (message of errorDetails(); track $index) {
+                  <li>{{ message }}</li>
+                }
+              </ul>
+            </section>
+          }
           <footer contractStyle="toolbar">
             <a
               contractStyle="button"
@@ -332,7 +373,10 @@
             <div contractStyle="snapshotItem">
               <dt contractStyle="label">Period</dt>
               <dd contractStyle="value">
-                {{ value().inceptionDate || 'Not set' }} - {{ value().expiryDate || 'Not set' }}
+                {{
+                  value().inceptionDate ? (value().inceptionDate | date: 'dd/MM/yyyy') : 'Not set'
+                }}
+                - {{ value().expiryDate ? (value().expiryDate | date: 'dd/MM/yyyy') : 'Not set' }}
               </dd>
             </div>
             <div contractStyle="snapshotItem">
@@ -350,7 +394,7 @@
               <div contractStyle="snapshotItem">
                 <dt contractStyle="label">Surplus lines / EPI</dt>
                 <dd contractStyle="value">
-                  {{ value().numberOfSurplusLines ?? 'Not provided' }} / {{ money(value().epi) }}
+                  {{ format(value().numberOfSurplusLines, 0) }} / {{ money(value().epi) }}
                 </dd>
               </div>
             }
@@ -406,293 +450,431 @@
           }
         </nav>
         <div class="space-y-6 p-5 md:p-7">
-          @if (selectedPanel() === null) {
-            <section contractStyle="card">
-              <h2 contractStyle="heading">Contract identity</h2>
-              <dl contractStyle="info">
-                <div>
-                  <dt contractStyle="label">Contract name</dt>
-                  <dd contractStyle="value">{{ c.details.name }}</dd>
-                </div>
-                <div>
-                  <dt contractStyle="label">UMR</dt>
-                  <dd contractStyle="value">{{ c.umr || 'Not generated yet' }}</dd>
-                </div>
-                <div>
-                  <dt contractStyle="label">Contract type</dt>
-                  <dd contractStyle="value">{{ title() }}</dd>
-                </div>
-                <div>
-                  <dt contractStyle="label">Cedent</dt>
-                  <dd contractStyle="value">{{ c.cedentName }}</dd>
-                </div>
-                <div>
-                  <dt contractStyle="label">Currency</dt>
-                  <dd contractStyle="value">{{ c.currencyCode }}</dd>
-                </div>
-                <div>
-                  <dt contractStyle="label">Reception</dt>
-                  <dd contractStyle="value">{{ c.details.receptionDate || 'Not provided' }}</dd>
-                </div>
-                <div>
-                  <dt contractStyle="label">Inception / expiry</dt>
-                  <dd contractStyle="value">
-                    {{ c.details.inceptionDate }} - {{ c.details.expiryDate }}
-                  </dd>
-                </div>
-                <div>
-                  <dt contractStyle="label">Status</dt>
-                  <dd contractStyle="value">{{ statusDisplay(c.status) }}</dd>
-                </div>
-              </dl>
-            </section>
-            <section contractStyle="card">
-              <h2 contractStyle="heading">Coverage hierarchy</h2>
-              @for (coverage of c.coverages; track coverage.id) {
-                <span class="mr-2 mb-2 inline-block" contractStyle="pill"
-                  >{{ coverage.level }}: {{ coverage.code }} - {{ coverage.name }}</span
-                >
-              } @empty {
-                <p contractStyle="hint">No coverages selected.</p>
-              }
-            </section>
-            <section contractStyle="card">
-              <h2 contractStyle="heading">Treaty financial summary</h2>
-              <dl contractStyle="info">
-                <div>
-                  <dt contractStyle="label">Treaty capacity</dt>
-                  <dd contractStyle="value">{{ money(c.financials.capacity) }}</dd>
-                </div>
-                @if (kind() === 'QuotaShare') {
-                  <div>
-                    <dt contractStyle="label">Limit of liability</dt>
-                    <dd contractStyle="value">{{ money(c.details.limitOfLiability) }}</dd>
-                  </div>
-                  <div>
-                    <dt contractStyle="label">Retention</dt>
-                    <dd contractStyle="value">
-                      {{ format(c.details.retentionPct) }}% /
-                      {{ money(c.financials.retentionAmount) }}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt contractStyle="label">Cession</dt>
-                    <dd contractStyle="value">
-                      {{ format(c.details.cessionPct) }}% / {{ money(c.financials.cessionAmount) }}
-                    </dd>
-                  </div>
-                } @else {
-                  <div>
-                    <dt contractStyle="label">Cedent retention</dt>
-                    <dd contractStyle="value">{{ money(c.details.cedentRetention) }}</dd>
-                  </div>
-                  <div>
-                    <dt contractStyle="label">Maximum cession</dt>
-                    <dd contractStyle="value">{{ money(c.details.maximumCession) }}</dd>
-                  </div>
-                  <div>
-                    <dt contractStyle="label">Limit capacity</dt>
-                    <dd contractStyle="value">{{ money(c.details.limitCapacity) }}</dd>
-                  </div>
-                  <div>
-                    <dt contractStyle="label">Co-insurance / surplus lines</dt>
-                    <dd contractStyle="value">
-                      {{ format(c.details.coInsurancePct) }}% /
-                      {{ c.details.numberOfSurplusLines ?? 'Not provided' }}
-                    </dd>
-                  </div>
-                }
-                <div>
-                  <dt contractStyle="label">EPI</dt>
-                  <dd contractStyle="value">{{ money(c.details.epi) }}</dd>
-                </div>
-                <div>
-                  <dt contractStyle="label">Commission type / starting commission</dt>
-                  <dd contractStyle="value">
-                    {{ c.details.commissionType === 'Fixed' ? 'Fixed' : 'Sliding scale' }} /
-                    {{ format(c.details.startingCommissionPct) }}%
-                  </dd>
-                </div>
-                @if (c.details.commissionType === 'SlidingScale') {
-                  <div>
-                    <dt contractStyle="label">Commission minimum / maximum</dt>
-                    <dd contractStyle="value">
-                      {{ format(c.details.minimumCommissionPct) }}% /
-                      {{ format(c.details.maximumCommissionPct) }}%
-                    </dd>
-                  </div>
-                  <div>
-                    <dt contractStyle="label">Loss ratio minimum / maximum</dt>
-                    <dd contractStyle="value">
-                      {{ format(c.details.minimumLossRatioPct) }}% /
-                      {{ format(c.details.maximumLossRatioPct) }}%
-                    </dd>
-                  </div>
-                }
-                <div>
-                  <dt contractStyle="label">Written / signed share</dt>
-                  <dd contractStyle="value">
-                    {{ format(c.details.writtenSharePct) }}% /
-                    {{ format(c.details.signedSharePct) }}%
-                  </dd>
-                </div>
-                <div>
-                  <dt contractStyle="label">Statement share basis</dt>
-                  <dd contractStyle="value">{{ c.details.shareBasis }} share</dd>
-                </div>
-              </dl>
-            </section>
-            <section contractStyle="card">
-              <div contractStyle="toolbar">
-                <h2 class="font-cambria text-2xl font-bold">Statements</h2>
-                @if (!c.isBackOfficer) {
-                  <button type="button" contractStyle="button" (click)="configure('frequency')">
-                    {{ c.frequency ? 'Change frequency' : 'Configure statement frequency' }}
-                  </button>
-                }
-              </div>
-              @if (!c.statements.length) {
-                <p
-                  class="mt-5 rounded-2xl border border-dashed border-iris-border bg-iris-bg/70 px-4 py-5 text-sm text-iris-slate"
-                >
-                  No statements yet
-                </p>
-              } @else {
+          @let details = overviewDetails() ?? c.details;
+          @let financials = overviewFinancials();
+          @if (activePanel(); as p) {
+            <div contractStyle="toolbar">
+              <div>
+                <p contractStyle="eyebrow">Reinsurer placement</p>
+                <h2 class="font-cambria text-2xl font-bold">{{ p.reinsurerName }}</h2>
                 <p contractStyle="hint">
-                  {{ c.frequency?.frequency }} - {{ c.statements.length }} statements
+                  {{ p.status }} / {{ panelOverview()?.shareBasis || c.details.shareBasis }} share
+                  {{ format(panelOverview()?.sharePct) }}%
                 </p>
-                <div class="mt-5" contractStyle="scroll">
-                  <table contractStyle="table">
-                    <thead>
-                      <tr>
-                        <th contractStyle="th">No.</th>
-                        <th contractStyle="th">Period</th>
-                        <th contractStyle="th">Expected statement</th>
-                        <th contractStyle="th">Receiving date</th>
-                        <th contractStyle="th">Expected settlement</th>
-                        <th contractStyle="th">Settled date</th>
-                        <th contractStyle="th">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      @for (st of c.statements; track st.id) {
-                        <tr>
-                          <td contractStyle="td">{{ st.number }}</td>
-                          <td contractStyle="td">{{ st.periodStart }} - {{ st.periodEnd }}</td>
-                          <td contractStyle="td">{{ st.expectedStatementDate }}</td>
-                          <td contractStyle="td">{{ st.receivingDate || 'Not received' }}</td>
-                          <td contractStyle="td">{{ st.expectedSettlementDate }}</td>
-                          <td contractStyle="td">{{ st.settledDate || 'Not paid' }}</td>
-                          <td contractStyle="td">
-                            <button
-                              type="button"
-                              contractStyle="button"
-                              (click)="openStatement(st)"
-                            >
-                              {{ st.receivingDate || !c.isBackOfficer ? 'Open' : 'Add statement' }}
-                            </button>
-                          </td>
-                        </tr>
-                      }
-                    </tbody>
-                  </table>
+              </div>
+              <div class="flex flex-wrap gap-3">
+                @if (!c.isBackOfficer && c.status === 'PlacementInProgress') {
+                  <button contractStyle="button" (click)="panel(p)">Edit placement</button>
+                  @if (p.status === 'Draft') {
+                    <button
+                      contractStyle="primary"
+                      (click)="confirmPanel(p.idPanel)"
+                      [disabled]="busy()"
+                    >
+                      Confirm placement
+                    </button>
+                  }
+                }
+                <app-document-attachments
+                  [treatyMetadata]="true"
+                  [context]="{ scope: 'placement', contractId: c.contractId, panelId: p.idPanel }"
+                  [readOnly]="c.isBackOfficer"
+                />
+              </div>
+            </div>
+            @if (!panelOverview()) {
+              <p role="alert" contractStyle="error">
+                Reinsurer financial details could not be loaded. Refresh the contract.
+              </p>
+            }
+          }
+          <section contractStyle="card">
+            <h2 contractStyle="heading">Contract identity</h2>
+            <dl contractStyle="info">
+              <div>
+                <dt contractStyle="label">Contract name</dt>
+                <dd contractStyle="value">{{ details.name }}</dd>
+              </div>
+              <div>
+                <dt contractStyle="label">UMR</dt>
+                <dd contractStyle="value">{{ c.umr || 'Not generated yet' }}</dd>
+              </div>
+              <div>
+                <dt contractStyle="label">Contract type</dt>
+                <dd contractStyle="value">{{ title() }}</dd>
+              </div>
+              <div>
+                <dt contractStyle="label">Cedent</dt>
+                <dd contractStyle="value">{{ c.cedentName }}</dd>
+              </div>
+              <div>
+                <dt contractStyle="label">Currency</dt>
+                <dd contractStyle="value">{{ c.currencyCode }}</dd>
+              </div>
+              <div>
+                <dt contractStyle="label">Reception</dt>
+                <dd contractStyle="value" dir="ltr">
+                  {{
+                    details.receptionDate
+                      ? (details.receptionDate | date: 'dd/MM/yyyy')
+                      : 'Not provided'
+                  }}
+                </dd>
+              </div>
+              <div>
+                <dt contractStyle="label">Inception / expiry</dt>
+                <dd contractStyle="value" dir="ltr">
+                  {{ details.inceptionDate | date: 'dd/MM/yyyy' }} -
+                  {{ details.expiryDate | date: 'dd/MM/yyyy' }}
+                </dd>
+              </div>
+              <div>
+                <dt contractStyle="label">Status</dt>
+                <dd contractStyle="value">{{ statusDisplay(c.status) }}</dd>
+              </div>
+            </dl>
+          </section>
+          <section contractStyle="card">
+            <h2 contractStyle="heading">Coverages</h2>
+            @for (coverage of mainCoverages(); track coverage.id) {
+              <span class="mr-2 mb-2 inline-block" contractStyle="pill"
+                >{{ coverage.level }}: {{ coverage.code }} - {{ coverage.name }}</span
+              >
+            } @empty {
+              <p contractStyle="hint">No coverages selected.</p>
+            }
+          </section>
+          <section contractStyle="card">
+            <h2 contractStyle="heading">Treaty financial summary</h2>
+            <dl contractStyle="info">
+              <div>
+                <dt contractStyle="label">
+                  Treaty capacity
+                  @if (activePanel()) {
+                    ({{ panelOverview()?.sharePct | number: '1.0-8' }}%)
+                  }
+                </dt>
+                <dd contractStyle="value">{{ money(financials?.capacity) }}</dd>
+              </div>
+              @if (kind() === 'QuotaShare') {
+                <div>
+                  <dt contractStyle="label">Limit of liability</dt>
+                  <dd contractStyle="value">{{ money(details.limitOfLiability) }}</dd>
+                </div>
+                <div>
+                  <dt contractStyle="label">Retention</dt>
+                  <dd contractStyle="value">
+                    {{ format(details.retentionPct) }}% /
+                    {{ money(financials?.retentionAmount) }}
+                  </dd>
+                </div>
+                <div>
+                  <dt contractStyle="label">Cession</dt>
+                  <dd contractStyle="value">
+                    {{ format(details.cessionPct) }}% / {{ money(financials?.cessionAmount) }}
+                  </dd>
+                </div>
+              } @else {
+                <div>
+                  <dt contractStyle="label">Cedent retention</dt>
+                  <dd contractStyle="value">{{ money(details.cedentRetention) }}</dd>
+                </div>
+                <div>
+                  <dt contractStyle="label">Maximum cession</dt>
+                  <dd contractStyle="value">{{ money(details.maximumCession) }}</dd>
+                </div>
+
+                <div>
+                  <dt contractStyle="label">Co-insurance</dt>
+                  <dd contractStyle="value">{{ format(details.coInsurancePct) }}%</dd>
+                </div>
+                <div>
+                  <dt contractStyle="label">Number of surplus lines</dt>
+                  <dd contractStyle="value">{{ format(details.numberOfSurplusLines, 0) }}</dd>
                 </div>
               }
-            </section>
-            <section contractStyle="card">
-              <h2 contractStyle="heading">Internal memo</h2>
-              <p contractStyle="hint">{{ c.details.memo || 'No memo provided.' }}</p>
-            </section>
-          } @else {
-            @for (p of c.panels; track p.idPanel) {
-              @if (selectedPanel() === p.idPanel) {
-                <section contractStyle="card">
-                  <p contractStyle="eyebrow">Reinsurer placement</p>
-                  <h2 contractStyle="heading">{{ p.reinsurerName }}</h2>
-                  @if (!c.isBackOfficer && c.status === 'PlacementInProgress') {
-                    <div class="mb-5 flex gap-3">
-                      <button contractStyle="button" (click)="panel(p)">Edit placement</button>
-                      @if (p.status === 'Draft') {
+              <div>
+                <dt contractStyle="label">EPI</dt>
+                <dd contractStyle="value">{{ money(details.epi) }}</dd>
+              </div>
+
+              <div>
+                <dt contractStyle="label">Commission type / starting commission</dt>
+                <dd contractStyle="value">
+                  {{ details.commissionType === 'Fixed' ? 'Fixed' : 'Sliding scale' }} /
+                  {{ format(details.startingCommissionPct) }}%
+                </dd>
+              </div>
+              @if (details.commissionType === 'SlidingScale') {
+                <div>
+                  <dt contractStyle="label">Commission minimum / maximum</dt>
+                  <dd contractStyle="value">
+                    {{ format(details.minimumCommissionPct) }}% /
+                    {{ format(details.maximumCommissionPct) }}%
+                  </dd>
+                </div>
+                <div>
+                  <dt contractStyle="label">Loss ratio minimum / maximum</dt>
+                  <dd contractStyle="value">
+                    {{ format(details.minimumLossRatioPct) }}% /
+                    {{ format(details.maximumLossRatioPct) }}%
+                  </dd>
+                </div>
+              }
+              <div>
+                <dt contractStyle="label">Written / signed share</dt>
+                <dd contractStyle="value">
+                  {{ format(details.writtenSharePct) }}% / {{ format(details.signedSharePct) }}%
+                </dd>
+              </div>
+              @if (activePanel(); as p) {
+                <div>
+                  <dt contractStyle="label">Other deductions</dt>
+                  <dd contractStyle="value">
+                    {{ format(p.otherDeductionsPercentage) }}% /
+                    {{ money(panelOverview()?.otherDeductions) }}
+                  </dd>
+                </div>
+              }
+              <div>
+                <dt contractStyle="label">Statement share basis</dt>
+                <dd contractStyle="value">{{ details.shareBasis }} share</dd>
+              </div>
+            </dl>
+          </section>
+          <section contractStyle="card">
+            <div contractStyle="toolbar">
+              <h2 class="font-cambria text-2xl font-bold">Statements</h2>
+              @if (!c.isBackOfficer) {
+                <button
+                  type="button"
+                  [contractStyle]="configurationFilled('frequency') ? 'configuredButton' : 'button'"
+                  [attr.title]="
+                    configurationFilled('frequency') ? 'Configuration saved' : 'Not configured'
+                  "
+                  (click)="configure('frequency')"
+                >
+                  {{ c.frequency ? 'Change frequency' : 'Configure statement frequency' }}
+                </button>
+              }
+            </div>
+            @if (!c.statements.length) {
+              <p
+                class="mt-5 rounded-2xl border border-dashed border-iris-border bg-iris-bg/70 px-4 py-5 text-sm text-iris-slate"
+              >
+                No statements yet
+              </p>
+            } @else {
+              <p contractStyle="hint">
+                {{ c.frequency?.frequency }} - {{ c.statements.length }} statements
+              </p>
+              <div class="mt-5" contractStyle="scroll">
+                <ng-template #statementHeaders>
+                  <tr>
+                    <th contractStyle="th">No.</th>
+                    <th contractStyle="th">Period</th>
+                    <th contractStyle="th">Underwriting year</th>
+                    <th contractStyle="th">Statement year</th>
+                    <th contractStyle="th">Expected statement</th>
+                    <th contractStyle="th">Receiving date</th>
+                    <th contractStyle="th">Expected settlement</th>
+                    <th contractStyle="th">Settled date</th>
+                    <th contractStyle="th">Applicable amount</th>
+                    <th contractStyle="th">Action</th>
+                  </tr>
+                </ng-template>
+                <ng-template #statementCells let-st let-group="group" let-parent="parent">
+                  <td contractStyle="td">
+                    <div class="inline-flex items-center gap-1 whitespace-nowrap">
+                      <span>{{ statementTableLabel(st, group) }}</span>
+                      @if (parent && group.statements.length > 1) {
                         <button
-                          contractStyle="primary"
-                          (click)="confirmPanel(p.idPanel)"
-                          [disabled]="busy()"
+                          type="button"
+                          class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded border-0 bg-transparent p-0 text-iris-slate transition hover:bg-iris-bg hover:text-iris-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris-teal"
+                          [attr.aria-label]="'Statements for period ' + group.key"
+                          [attr.aria-expanded]="!!expandedStatementGroups()[group.key]"
+                          [attr.aria-controls]="'statement-children-' + group.statements[0].id"
+                          [attr.title]="
+                            expandedStatementGroups()[group.key]
+                              ? 'Hide additional statements'
+                              : 'Show additional statements'
+                          "
+                          (click)="toggleStatementGroup(group.key)"
                         >
-                          Confirm placement
+                          <svg
+                            aria-hidden="true"
+                            width="12"
+                            height="12"
+                            viewBox="0 0 20 20"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            class="transition-transform"
+                            [class.rotate-90]="expandedStatementGroups()[group.key]"
+                          >
+                            <path d="m7 4 6 6-6 6" />
+                          </svg>
                         </button>
                       }
                     </div>
-                  }
-                  <app-document-attachments
-                    [treatyMetadata]="true"
-                    [context]="{ scope: 'placement', contractId: c.contractId, panelId: p.idPanel }"
-                    [readOnly]="c.isBackOfficer"
-                  />
-                  <dl class="mt-5" contractStyle="info">
-                    <div>
-                      <dt contractStyle="label">Reinsurance company</dt>
-                      <dd contractStyle="value">{{ p.reinsurerName }}</dd>
+                  </td>
+                  <td contractStyle="td" dir="ltr">
+                    {{ st.periodStart | date: 'dd/MM/yyyy' }} -
+                    {{ st.periodEnd | date: 'dd/MM/yyyy' }}
+                  </td>
+                  <td contractStyle="td">
+                    {{ st.underwritingYear || c.details.inceptionDate?.slice(0, 4) }}
+                  </td>
+                  <td contractStyle="td">
+                    {{ st.statementYear || st.periodEnd.slice(0, 4) }}
+                  </td>
+                  <td contractStyle="td">
+                    {{ st.expectedStatementDate | date: 'dd/MM/yyyy' }}
+                  </td>
+                  <td contractStyle="td">
+                    {{
+                      st.receivingDate ? (st.receivingDate | date: 'dd/MM/yyyy') : 'Not received'
+                    }}
+                  </td>
+                  <td contractStyle="td">
+                    {{ st.expectedSettlementDate | date: 'dd/MM/yyyy' }}
+                  </td>
+                  <td contractStyle="td">
+                    {{ st.settledDate ? (st.settledDate | date: 'dd/MM/yyyy') : 'Not paid' }}
+                  </td>
+                  <td contractStyle="td">{{ money(statementAmount(st)) }}</td>
+                  <td contractStyle="td">
+                    <div class="flex items-center gap-2 whitespace-nowrap">
+                      <button type="button" contractStyle="button" (click)="openStatement(st)">
+                        Open
+                      </button>
+                      @if (c.isBackOfficer) {
+                        @if (kind() === 'Surplus' && !parent) {
+                          <button
+                            type="button"
+                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-xl text-iris-navy hover:bg-iris-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris-teal"
+                            [attr.aria-label]="
+                              'Actions for statement ' + statementTableLabel(st, group)
+                            "
+                            [matMenuTriggerFor]="statementMenu"
+                            [disabled]="busy()"
+                          >
+                            <span aria-hidden="true">⋮</span>
+                          </button>
+                          <mat-menu #statementMenu="matMenu">
+                            <button
+                              mat-menu-item
+                              (click)="deleteStatement(st)"
+                              [disabled]="busy() || !canDeleteStatement(st)"
+                              [attr.title]="
+                                canDeleteStatement(st)
+                                  ? null
+                                  : st.deleteBlockedReason ||
+                                    'Statements with closings, settlements, or dependent financial records cannot be deleted.'
+                              "
+                            >
+                              Delete
+                            </button>
+                          </mat-menu>
+                        } @else {
+                          <button
+                            type="button"
+                            contractStyle="button"
+                            [disabled]="busy()"
+                            (click)="addStatement(st)"
+                          >
+                            {{ st.editBlockedReason ? 'Add correction' : 'Add statement' }}
+                          </button>
+                        }
+                      }
                     </div>
-                    <div>
-                      <dt contractStyle="label">Role</dt>
-                      <dd contractStyle="value">{{ p.role }}</dd>
-                    </div>
-                    <div>
-                      <dt contractStyle="label">Written / signed share</dt>
-                      <dd contractStyle="value">
-                        {{ format(p.writtenSharePct) }}% / {{ format(p.signedSharePct) }}%
-                      </dd>
-                    </div>
-                    <div>
-                      <dt contractStyle="label">Treaty capacity</dt>
-                      <dd contractStyle="value">{{ money(c.financials.capacity) }}</dd>
-                    </div>
-                    <div>
-                      <dt contractStyle="label">Limit of liability</dt>
-                      <dd contractStyle="value">
-                        {{ money(c.details.limitOfLiability ?? c.details.limitCapacity) }}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt contractStyle="label">EPI at 100%</dt>
-                      <dd contractStyle="value">{{ money(c.details.epi) }}</dd>
-                    </div>
-                    <div>
-                      <dt contractStyle="label">Commission / starting rate</dt>
-                      <dd contractStyle="value">
-                        {{ c.details.commissionType }} /
-                        {{ format(c.details.startingCommissionPct) }}%
-                      </dd>
-                    </div>
-                    <div>
-                      <dt contractStyle="label">Brokerage IRIS</dt>
-                      <dd contractStyle="value">{{ format(p.brokeragePct) }}%</dd>
-                    </div>
-                    <div>
-                      <dt contractStyle="label">Other deductions % / amount</dt>
-                      <dd contractStyle="value">
-                        {{ format(p.otherDeductionsPercentage) }}% / {{ money(p.otherDeductions) }}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt contractStyle="label">Net premium at 100%</dt>
-                      <dd contractStyle="value">{{ money(p.netPremium) }}</dd>
-                    </div>
-                    <div>
-                      <dt contractStyle="label">Reinsurance premium reference</dt>
-                      <dd contractStyle="value">{{ p.premiumReference || 'Not provided' }}</dd>
-                    </div>
-                    <div>
-                      <dt contractStyle="label">Panel status</dt>
-                      <dd contractStyle="value">{{ p.status }}</dd>
-                    </div>
-                  </dl>
-                </section>
-              }
+                  </td>
+                </ng-template>
+                <table contractStyle="table" aria-label="Statements">
+                  <thead>
+                    <ng-container [ngTemplateOutlet]="statementHeaders" />
+                  </thead>
+                  <tbody>
+                    @for (group of statementGroups(); track group.key) {
+                      <tr [attr.data-statement-id]="group.statements[0].id">
+                        <ng-container
+                          [ngTemplateOutlet]="statementCells"
+                          [ngTemplateOutletContext]="{
+                            $implicit: group.statements[0],
+                            group,
+                            parent: true,
+                          }"
+                        />
+                      </tr>
+                      @if (group.statements.length > 1 && expandedStatementGroups()[group.key]) {
+                        <tr
+                          [id]="'statement-children-' + group.statements[0].id"
+                          class="bg-iris-bg/50"
+                        >
+                          <td colspan="10" class="p-3 pl-6">
+                            <div class="rounded-xl border border-iris-border bg-white p-3">
+                              <table
+                                contractStyle="table"
+                                [attr.aria-label]="'Additional statements for period ' + group.key"
+                              >
+                                <thead>
+                                  <ng-container [ngTemplateOutlet]="statementHeaders" />
+                                </thead>
+                                <tbody>
+                                  @for (st of group.statements.slice(1); track st.id) {
+                                    <tr [attr.data-statement-id]="st.id">
+                                      <ng-container
+                                        [ngTemplateOutlet]="statementCells"
+                                        [ngTemplateOutletContext]="{
+                                          $implicit: st,
+                                          group,
+                                          parent: false,
+                                        }"
+                                      />
+                                    </tr>
+                                  }
+                                </tbody>
+                              </table>
+                            </div>
+                          </td>
+                        </tr>
+                      }
+                    }
+                  </tbody>
+                </table>
+              </div>
             }
-          }
+          </section>
+          <section contractStyle="card">
+            <h2 contractStyle="heading">Internal memo</h2>
+            <p contractStyle="hint">{{ details.memo || 'No memo provided.' }}</p>
+          </section>
         </div>
       </section>
     }
   </main>
+  @if (editing() && showErrorToast()) {
+    <aside
+      role="alert"
+      class="fixed bottom-4 right-4 z-[90] max-h-[60vh] w-[calc(100vw-2rem)] max-w-lg overflow-y-auto rounded-2xl border border-rose-300 bg-white p-5 text-sm text-rose-950 shadow-2xl"
+      aria-label="Contract could not be saved"
+    >
+      <div class="flex items-start justify-between gap-3">
+        <p class="font-bold">Contract could not be saved</p>
+        <button
+          type="button"
+          (click)="showErrorToast.set(false)"
+          class="rounded px-2 text-xl leading-none focus-visible:ring-2 focus-visible:ring-rose-300"
+          aria-label="Dismiss validation notification"
+        >
+          &times;
+        </button>
+      </div>
+      <ul class="mt-3 list-disc space-y-1 pl-5">
+        @for (message of errorDetails(); track $index) {
+          <li>{{ message }}</li>
+        }
+      </ul>
+    </aside>
+  }
 </div>

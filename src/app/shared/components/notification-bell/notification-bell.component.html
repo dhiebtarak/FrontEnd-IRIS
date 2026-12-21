@@ -6,23 +6,38 @@
   (click)="toggle()"
 >
   <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path d="M15 17H9m9-1.5V11a6 6 0 1 0-12 0v4.5L4.5 18h15L18 15.5ZM10 20h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path
+      d="M15 17H9m9-1.5V11a6 6 0 1 0-12 0v4.5L4.5 18h15L18 15.5ZM10 20h4"
+      stroke="currentColor"
+      stroke-width="1.7"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
   </svg>
   @if (unreadCount() > 0) {
-    <span class="absolute -right-1 -top-1 min-w-5 rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+    <span
+      class="absolute -right-1 -top-1 min-w-5 rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white"
+    >
       {{ unreadCount() }}
     </span>
   }
 </button>
 
 @if (isOpen()) {
-  <section class="absolute right-0 top-12 z-50 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-iris-border bg-white text-iris-slate shadow-2xl" aria-label="Notifications panel">
+  <section
+    class="absolute right-0 top-12 z-50 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-iris-border bg-white text-iris-slate shadow-2xl"
+    aria-label="Notifications panel"
+  >
     <header class="flex items-center justify-between border-b border-iris-divider px-4 py-3">
       <div>
         <h2 class="font-cambria text-lg font-bold text-iris-navy">Notifications</h2>
         <p class="text-xs text-iris-slate">{{ unreadCount() }} unread</p>
       </div>
-      <button type="button" (click)="markAllRead()" class="rounded-lg border border-iris-border px-3 py-1.5 text-xs font-bold text-iris-navy transition hover:bg-iris-bg">
+      <button
+        type="button"
+        (click)="markAllRead()"
+        class="rounded-lg border border-iris-border px-3 py-1.5 text-xs font-bold text-iris-navy transition hover:bg-iris-bg"
+      >
         Mark all as read
       </button>
     </header>
@@ -31,28 +46,46 @@
       <p class="px-4 py-6 text-sm text-iris-slate">Loading notifications...</p>
     } @else if (errorMessage()) {
       <div class="p-4">
-        <p class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">{{ errorMessage() }}</p>
+        <p class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+          {{ errorMessage() }}
+        </p>
       </div>
     } @else if (!notifications().length) {
       <p class="px-4 py-6 text-sm text-iris-slate">No notifications.</p>
     } @else {
       <div class="max-h-96 divide-y divide-iris-divider overflow-y-auto">
         @for (notification of notifications(); track notification.idNotification) {
-          <div class="block w-full px-4 py-3 text-left transition hover:bg-iris-bg">
+          <button
+            type="button"
+            (click)="markRead(notification, $event)"
+            class="block w-full px-4 py-3 text-left transition hover:bg-iris-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-iris-teal"
+          >
             <div class="flex items-start justify-between gap-3">
               <div>
-                <span class="block font-semibold text-iris-navy">{{ getNotificationTitle(notification) }}</span>
-                <span class="mt-1 block text-sm text-iris-slate">{{ getNotificationMessage(notification) }}</span>
+                <span class="block font-semibold text-iris-navy">{{
+                  getNotificationTitle(notification)
+                }}</span>
+                <span class="mt-1 block text-sm text-iris-slate">{{
+                  getNotificationMessage(notification)
+                }}</span>
                 @if (getNotificationAction(notification); as action) {
-                  <button type="button" (click)="markRead(notification, $event)" class="mt-2 inline-flex rounded-full border border-iris-border bg-iris-bg px-3 py-1 text-xs font-bold text-iris-navy transition hover:bg-white">{{ action }}</button>
+                  <span
+                    class="mt-2 inline-flex rounded-full border border-iris-border bg-iris-bg px-3 py-1 text-xs font-bold text-iris-navy transition hover:bg-white"
+                    >{{ action }}</span
+                  >
                 }
-                <span class="mt-2 block text-xs text-iris-slate">{{ notification.createdAt | date:'medium' }}</span>
+                <span class="mt-2 block text-xs text-iris-slate">{{
+                  notification.createdAt | date: 'medium'
+                }}</span>
               </div>
               @if (!notification.isRead) {
-                <span class="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-iris-teal" aria-label="Unread"></span>
+                <span
+                  class="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-iris-teal"
+                  aria-label="Unread"
+                ></span>
               }
             </div>
-          </div>
+          </button>
         }
       </div>
     }

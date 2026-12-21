@@ -37,6 +37,8 @@ export interface PropContractRequest {
   signedSharePct: PropDecimal | null;
 }
 export interface PropFinancials {
+  numberOfSurplusLines?: number | null;
+  maximumCessionIsManual?: boolean | null;
   percentagesTotalValid: boolean | null;
   capacity: PropDecimal | null;
   retentionAmount: PropDecimal | null;
@@ -77,9 +79,17 @@ export interface PropProfit {
   unlimited: boolean;
 }
 export interface PropStatementInput {
+  entryBreakdowns?: Record<string, PropStatementSubrow[]>;
+  underwritingYear?: number | null;
+  statementYear?: number | null;
+  correctionOfStatementId?: number | null;
+  additionalToStatementId?: number | null;
+  revisions?: { revisedAt: string; revisedBy: string; previousStatus: string }[];
   version: number;
   saveDraft: boolean;
   isAt100Percent: boolean;
+  applyShareToEntries?: boolean | null;
+  entriesAreAtShare?: boolean;
   receivingDate: string | null;
   reserveEventDate: string | null;
   entries: Record<string, PropDecimal | null>;
@@ -89,6 +99,10 @@ export interface PropStatementInput {
   outstandingClaims: PropDecimal | null;
   actualLossRatioPct: PropDecimal | null;
   otherConfirmedExpenses: PropDecimal | null;
+}
+export interface PropStatementSubrow {
+  description: string;
+  amount: PropDecimal | null;
 }
 export interface PropCommissionBreakdown {
   premiumBase: PropDecimal;
@@ -121,6 +135,7 @@ export interface PropReserveBreakdown {
   source: string;
 }
 export interface PropCalculation {
+  normalizedInput?: PropStatementInput | null;
   entries: Record<string, PropDecimal>;
   totalCredit: PropDecimal;
   totalDebit: PropDecimal;
@@ -129,6 +144,8 @@ export interface PropCalculation {
   appliedShareBasis: string;
   appliedSharePct: PropDecimal | null;
   isAt100Percent: boolean;
+  applyShareToEntries?: boolean | null;
+  entriesAreAtShare?: boolean;
   commission: PropCommissionBreakdown | null;
   profit: PropProfitBreakdown | null;
   reserves: PropReserveBreakdown[];
@@ -151,6 +168,14 @@ export interface PropClosing {
   validated: boolean;
 }
 export interface PropStatement extends PropPeriod {
+  canDelete?: boolean;
+  deleteBlockedReason?: string | null;
+  displayNumber?: string | null;
+  underwritingYear?: number;
+  statementYear?: number;
+  canEdit?: boolean;
+  editBlockedReason?: string | null;
+  correctionOfStatementId?: number | null;
   amountAt100Percent: PropDecimal | null;
   id: number;
   receivingDate: string | null;
@@ -171,6 +196,7 @@ export interface PropStatement extends PropPeriod {
   closings: PropClosing[];
 }
 export interface PropContract {
+  panelOverviews?: PropPanelOverview[];
   contractId: number;
   umr: string | null;
   status: string;
@@ -193,6 +219,13 @@ export interface PropStatementItem {
   label: string;
   side: 'Credit' | 'Debit';
 }
+export interface PropPanelStatementView {
+  panelId: number;
+  reinsurer: string;
+  sharePct: PropDecimal;
+  brokeragePct: PropDecimal | null;
+  statement: PropStatement;
+}
 
 export interface PropFollowUp {
   contractId: number;
@@ -206,4 +239,19 @@ export interface PropFollowUp {
   status: string;
   daysOutstanding: number | null;
   lastReminder: string | null;
+}
+
+export interface PropPanelOverview {
+  panelId: number;
+  shareBasis: string;
+  sharePct: PropDecimal | null;
+  financials: PropFinancials;
+  epi: PropDecimal | null;
+  limitOfLiability: PropDecimal | null;
+  cedentRetention: PropDecimal | null;
+  maximumCession: PropDecimal | null;
+  limitCapacity: PropDecimal | null;
+  brokeragePct: PropDecimal | null;
+  otherDeductions: PropDecimal | null;
+  statements: { statementId: number; amount: PropDecimal | null }[];
 }

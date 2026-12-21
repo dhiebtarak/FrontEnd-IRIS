@@ -35,7 +35,7 @@ import { ContractStyleDirective } from '../shared/contract-style.directive';
     <form #config="ngForm" (ngSubmit)="save()">
       @if (data.kind === 'frequency') {
         <div contractStyle="grid">
-          <label contractStyle="field"
+          <label contractStyle="field" class="md:col-span-2"
             >Frequency<select
               contractStyle="input"
               [(ngModel)]="frequency.frequency"
@@ -54,8 +54,20 @@ import { ContractStyleDirective } from '../shared/contract-style.directive';
               max="1200"
               step="1"
               [(ngModel)]="frequency.statementDelay"
-              name="statementDelay" /></label
-          ><label contractStyle="field"
+              name="statementDelay"
+          /></label>
+          <label contractStyle="field"
+            >Settlement delay<input
+              contractStyle="input"
+              type="number"
+              required
+              min="0"
+              max="1200"
+              step="1"
+              [(ngModel)]="frequency.settlementDelay"
+              name="settlementDelay"
+          /></label>
+          <label contractStyle="field"
             >Statement delay unit<select
               contractStyle="input"
               [(ngModel)]="frequency.statementDelayUnit"
@@ -67,16 +79,6 @@ import { ContractStyleDirective } from '../shared/contract-style.directive';
             </select></label
           >
           <label contractStyle="field"
-            >Settlement delay<input
-              contractStyle="input"
-              type="number"
-              required
-              min="0"
-              max="1200"
-              step="1"
-              [(ngModel)]="frequency.settlementDelay"
-              name="settlementDelay" /></label
-          ><label contractStyle="field"
             >Settlement delay unit<select
               contractStyle="input"
               [(ngModel)]="frequency.settlementDelayUnit"
@@ -97,6 +99,10 @@ import { ContractStyleDirective } from '../shared/contract-style.directive';
         >
           Preview dates
         </button>
+        <p contractStyle="hint">
+          Months are calendar months. Every four weeks count as one calendar month; remaining weeks
+          add seven days each. Days add calendar days.
+        </p>
         @if (periods().length) {
           <div contractStyle="scroll" class="mt-5">
             <table contractStyle="table">
@@ -110,9 +116,12 @@ import { ContractStyleDirective } from '../shared/contract-style.directive';
               <tbody>
                 @for (p of periods(); track p.number) {
                   <tr>
-                    <td contractStyle="td">{{ p.periodStart }} - {{ p.periodEnd }}</td>
-                    <td contractStyle="td">{{ p.expectedStatementDate }}</td>
-                    <td contractStyle="td">{{ p.expectedSettlementDate }}</td>
+                    <td contractStyle="td">
+                      {{ p.periodStart | date: 'dd/MM/yyyy' }} -
+                      {{ p.periodEnd | date: 'dd/MM/yyyy' }}
+                    </td>
+                    <td contractStyle="td">{{ p.expectedStatementDate | date: 'dd/MM/yyyy' }}</td>
+                    <td contractStyle="td">{{ p.expectedSettlementDate | date: 'dd/MM/yyyy' }}</td>
                   </tr>
                 }
               </tbody>
@@ -124,16 +133,31 @@ import { ContractStyleDirective } from '../shared/contract-style.directive';
           <section class="mt-5">
             <h3 class="font-bold text-xl">{{ r.kind }} reserve</h3>
             <div contractStyle="grid">
-              <label contractStyle="field"
-                >Reserve rate %<input
+              <div contractStyle="field">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <label [for]="r.kind + '-reserve-rate'">Reserve rate %</label
+                  ><label class="inline-flex items-center gap-1.5 text-xs font-normal"
+                    ><input
+                      type="checkbox"
+                      class="h-3.5 w-3.5 accent-[var(--color-iris-teal)]"
+                      [checked]="isFullReserve(r)"
+                      (change)="toggleFullReserve(r, !isFullReserve(r))"
+                      [attr.aria-label]="'Use a 100% ' + r.kind.toLowerCase() + ' reserve'"
+                    />Use a 100% {{ r.kind.toLowerCase() }} reserve.</label
+                  >
+                </div>
+                <input
+                  [id]="r.kind + '-reserve-rate'"
                   contractStyle="input"
                   type="number"
                   min="0"
                   max="100"
                   step="any"
                   [(ngModel)]="r.ratePct"
-                  [name]="r.kind + 'rate'" /></label
-              ><label contractStyle="field"
+                  [name]="r.kind + 'rate'"
+                />
+              </div>
+              <label contractStyle="field"
                 >Release timing<select
                   contractStyle="input"
                   [(ngModel)]="r.releaseTiming"
@@ -162,9 +186,6 @@ import { ContractStyleDirective } from '../shared/contract-style.directive';
                   [name]="r.kind + 'tax'"
               /></label>
             </div>
-            @if (r.kind === 'Claim') {
-              <button type="button" contractStyle="button" (click)="r.ratePct = 100">100%</button>
-            }
           </section>
         }
       } @else {
@@ -262,11 +283,17 @@ export class ProportionalConfigDialogComponent {
   readonly reserves: PropReserve[] = (['Premium', 'Claim'] as const).map((kind) => ({
     ...this.data.contract.reserves.find((r) => r.kind === kind),
     kind,
-    ratePct: this.data.contract.reserves.find((r) => r.kind === kind)?.ratePct ?? null,
+    ratePct: this.compactPercentage(
+      this.data.contract.reserves.find((r) => r.kind === kind)?.ratePct,
+    ),
     releaseTiming:
       this.data.contract.reserves.find((r) => r.kind === kind)?.releaseTiming ?? 'NextStatement',
-    interestPct: this.data.contract.reserves.find((r) => r.kind === kind)?.interestPct ?? null,
-    taxPct: this.data.contract.reserves.find((r) => r.kind === kind)?.taxPct ?? null,
+    interestPct: this.compactPercentage(
+      this.data.contract.reserves.find((r) => r.kind === kind)?.interestPct,
+    ),
+    taxPct: this.compactPercentage(
+      this.data.contract.reserves.find((r) => r.kind === kind)?.taxPct,
+    ),
   }));
   readonly profit: PropProfit = {
     ...(this.data.contract.profitCommission ?? {
@@ -279,6 +306,21 @@ export class ProportionalConfigDialogComponent {
     }),
     version: this.data.contract.details.version,
   };
+  private readonly previousReserveRates = new Map<string, PropReserve['ratePct']>();
+  private compactPercentage(value: PropReserve['ratePct'] | undefined) {
+    return typeof value === 'string'
+      ? value.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '')
+      : (value ?? null);
+  }
+  isFullReserve(reserve: PropReserve) {
+    return reserve.ratePct !== null && Number(reserve.ratePct) === 100;
+  }
+  toggleFullReserve(reserve: PropReserve, checked: boolean) {
+    if (checked) {
+      this.previousReserveRates.set(reserve.kind, reserve.ratePct);
+      reserve.ratePct = 100;
+    } else reserve.ratePct = this.previousReserveRates.get(reserve.kind) ?? null;
+  }
   unlimited(value: boolean) {
     if (value) this.profit.deficitYears = null;
   }

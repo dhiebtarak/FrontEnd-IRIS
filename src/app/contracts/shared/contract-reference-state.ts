@@ -36,6 +36,7 @@ export class ContractReferenceState {
     private readonly getForm: () => ReferenceForm,
     private readonly contractsService: ContractsService,
     private readonly destroyRef: DestroyRef,
+    readonly mainCoversOnly = false,
   ) {}
   get form() {
     return this.getForm();
@@ -325,6 +326,32 @@ export class ContractReferenceState {
 
   isPrimaryMainCover(mainCoverId: number): boolean {
     return this.form.controls.coverageSelection.controls.primaryMainCoverId.value === mainCoverId;
+  }
+
+  readonly allSectionsSelected = computed(
+    () =>
+      this.availableSections().length > 0 &&
+      this.availableSections().every((section) => this.selectedSectionIds().includes(section.id)),
+  );
+  readonly someSectionsSelected = computed(
+    () =>
+      !this.allSectionsSelected() &&
+      this.availableSections().some((section) => this.selectedSectionIds().includes(section.id)),
+  );
+  readonly hasOptionalSections = computed(() =>
+    this.availableSections().some((section) => !section.isMandatory),
+  );
+
+  selectAllSections(selected: boolean): void {
+    const control = this.form.controls.coverageSelection.controls.sectionIds;
+    if (control.disabled) return;
+    control.setValue(
+      this.availableSections()
+        .filter((section) => selected || section.isMandatory)
+        .map((section) => section.id),
+    );
+    control.markAsDirty();
+    control.markAsTouched();
   }
 
   toggleSection(section: CoverageOption): void {
@@ -705,6 +732,11 @@ export class ContractReferenceState {
     savedSectionIds: number[],
     savedExtensionIds: number[],
   ) {
+    if (this.mainCoversOnly) {
+      this.clearCoverageChildren();
+      this.refreshSnapshot();
+      return of(null);
+    }
     this.refreshSnapshot();
     const validMainCoverIds = this.uniquePositiveNumberArray(mainCoverIds);
 
