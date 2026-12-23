@@ -86,33 +86,29 @@ describe('ContractsListComponent', () => {
 
     contractsService = {
       getContracts: (filters) => getContracts(filters),
-      getContractTypes: vi
-        .fn()
-        .mockReturnValue(
-          of([
-            {
-              code: 'FACULTATIVE',
-              name: 'Facultative',
-              description: '',
-              categoryTags: [],
-              isImplemented: true,
-            },
-          ]),
-        ),
-      getCurrencies: vi
-        .fn()
-        .mockReturnValue(
-          of([
-            {
-              id: 1,
-              code: 'TND',
-              name: 'Tunisian Dinar',
-              symbol: 'DT',
-              decimalPlaces: 3,
-              isDefault: true,
-            },
-          ]),
-        ),
+      getContractTypes: vi.fn().mockReturnValue(
+        of([
+          {
+            code: 'FACULTATIVE',
+            name: 'Facultative',
+            description: '',
+            categoryTags: [],
+            isImplemented: true,
+          },
+        ]),
+      ),
+      getCurrencies: vi.fn().mockReturnValue(
+        of([
+          {
+            id: 1,
+            code: 'TND',
+            name: 'Tunisian Dinar',
+            symbol: 'DT',
+            decimalPlaces: 3,
+            isDefault: true,
+          },
+        ]),
+      ),
       searchCedents: vi.fn().mockReturnValue(
         of({
           items: [{ id: 2, name: 'STAR Assurances', country: null, city: null }],
@@ -219,6 +215,16 @@ describe('ContractsListComponent', () => {
     expect(component.canViewDetails({ ...contracts[0], contractType: 'TreatyProportional' })).toBe(
       false,
     );
+  });
+  it.each([
+    ['TreatyProportionalQuotaShare', 'Quota Share'],
+    ['TreatyProportionalSurplus', 'Surplus'],
+  ])('opens existing %s treaty records from the shared list', (type, label) => {
+    const treaty = { ...contracts[0], idContract: 74, contractType: type };
+    expect(component.canViewDetails(treaty)).toBe(true);
+    expect(component.contractTypeLabel(treaty)).toBe(label);
+    expect(component.getDetailsRoute(treaty)).toBeTruthy();
+    expect(component.getDetailsQueryParams(treaty)).toEqual({ contractId: 74 });
   });
 
   it('sends one request after debouncing text search and resets to page one', async () => {

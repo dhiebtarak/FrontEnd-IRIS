@@ -281,11 +281,25 @@ export class ContractsListComponent implements OnInit {
     return (
       Number.isInteger(contract.idContract) &&
       contract.idContract > 0 &&
-      (this.isFacultative(contract) || this.isXol(contract))
+      (this.isFacultative(contract) ||
+        this.isXol(contract) ||
+        this.proportionalType(contract) !== null)
     );
   }
   contractTypeLabel(contract: ContractListItem): string {
-    return this.isXol(contract) ? 'XOL' : (contract.contractType ?? 'Not provided');
+    return this.isXol(contract)
+      ? 'XOL'
+      : (this.proportionalType(contract) ?? contract.contractType ?? 'Not provided');
+  }
+  private proportionalType(contract: ContractListItem): string | null {
+    const types = [contract.contractType, contract.typeOfBusiness].map((value) =>
+      (value ?? '').toLowerCase().replace(/[^a-z]/g, ''),
+    );
+    if (types.some((value) => ['quotashare', 'treatyproportionalquotashare'].includes(value)))
+      return 'Quota Share';
+    if (types.some((value) => ['surplus', 'treatyproportionalsurplus'].includes(value)))
+      return 'Surplus';
+    return null;
   }
   getDetailsRoute(contract: ContractListItem): string | null {
     if (!this.canViewDetails(contract)) return null;

@@ -1,46 +1,74 @@
 <div class="contract-page modal" contractStyle="modal">
   <p class="eyebrow" contractStyle="eyebrow">Contract layers</p>
-  <h2 contractStyle="heading2">{{ data.layer.id ? 'Edit' : 'Add' }} layer</h2>
+  <div class="flex items-start justify-between gap-4">
+    <h2 contractStyle="heading2">{{ data.layer.id ? 'Edit' : 'Add' }} layer</h2>
+    <button
+      type="button"
+      [mat-dialog-close]="undefined"
+      aria-label="Close layer without saving"
+      class="rounded px-2 text-2xl"
+    >
+      &times;
+    </button>
+  </div>
   <p contractStyle="hint">
     A layer needs both a cover and a retention. Amounts are entered at 100%.
   </p>
-  <form class="mt-6 space-y-6" [formGroup]="form" (ngSubmit)="save()">
+  <form class="mt-6 space-y-6" [formGroup]="form" (ngSubmit)="$event.preventDefault()">
     <section class="card grid" contractStyle="grid">
       <label contractStyle="field"
         >Cover (cession)<input
           inputmode="decimal"
+          xolAmount
           formControlName="cover"
+          (amountInput)="recalculate('cover')"
           contractStyle="input" /></label
       ><label contractStyle="field"
-        >Retention (XS)<input inputmode="decimal" formControlName="retention" contractStyle="input"
+        >Retention (XS)<input
+          inputmode="decimal"
+          xolAmount
+          formControlName="retention"
+          [readOnly]="data.requiredRetention != null"
+          (amountInput)="recalculate('retention')"
+          contractStyle="input"
       /></label>
+      @if (data.requiredRetention != null) {
+        <p contractStyle="hint">Retention is fixed to the preceding layer's capacity.</p>
+      }
       <label class="wide md:col-span-2" contractStyle="field"
         >Capacity<input
-          readonly
-          [value]="numberLabel(preview.capacity)"
+          xolAmount
+          formControlName="capacity"
+          (amountInput)="recalculate('capacity')"
           contractStyle="input"
-        /><small contractStyle="hint">Calculated: cover + retention</small></label
+        /><small contractStyle="hint">Enter any two: capacity = cover + retention.</small></label
       >
       <label contractStyle="field"
         >Annual treaty capacity<input
           inputmode="decimal"
+          xolAmount
           formControlName="annualTreatyCapacity"
           contractStyle="input" /></label
       ><label contractStyle="field"
         >EPI (estimated premium income)<input
           inputmode="decimal"
+          xolAmount
           formControlName="epi"
+          (amountInput)="recalculatePremium('epi')"
           contractStyle="input"
       /></label>
       <label contractStyle="field"
         >MDP (minimum and deposit premium)<input
           inputmode="decimal"
+          xolAmount
           formControlName="mdp"
+          (amountInput)="recalculatePremium('mdp')"
           contractStyle="input" /></label
       ><label contractStyle="field"
         >Adjustable premium rate %<input
           inputmode="decimal"
           formControlName="adjustablePremiumRatePct"
+          (input)="recalculatePremium('adjustablePremiumRatePct')"
           contractStyle="input"
       /></label>
       <label contractStyle="field"
@@ -49,19 +77,41 @@
           [value]="preview.rolPct === null ? 'Not provided' : numberLabel(preview.rolPct) + '%'"
           contractStyle="input" /></label
       ><label contractStyle="field"
-        >Loading<input formControlName="loading" contractStyle="input" /><small contractStyle="hint"
-          >Recorded without applying an unconfirmed calculation.</small
+        >Loading<input
+          formControlName="loading"
+          (input)="recalculatePremium('loading')"
+          contractStyle="input"
+        /><small contractStyle="hint"
+          >EPI × rate % × loading = MDP. Enter any three; the last three edited values determine the
+          fourth. Enter loading as 80/100, 80%, or 0.8.
+          @if (calculatedLoading) {
+            Calculated loading: {{ calculatedLoading }}.
+          }
+          <button type="button" class="underline" (click)="useCalculatedLoading()">
+            Use calculated loading
+          </button></small
         ></label
       >
       <label contractStyle="field"
         >Cash loss clause<input
           inputmode="decimal"
+          xolAmount
           formControlName="cashLoss"
           contractStyle="input"
       /></label>
     </section>
+    @if (premiumCalculationMessage) {
+      <p contractStyle="hint">{{ premiumCalculationMessage }}</p>
+    }
     <section class="card" contractStyle="card">
       <h3 contractStyle="heading3">Installments</h3>
+      <p contractStyle="hint">
+        Amounts are calculated from MDP and installment count. Currency rounding is balanced across
+        the final installments.
+      </p>
+      @if (installmentCalculationMessage) {
+        <p contractStyle="hint">{{ installmentCalculationMessage }}</p>
+      }
       <label contractStyle="field"
         >Number of installments<input
           type="number"
@@ -95,7 +145,12 @@
                   />
                 </td>
                 <td contractStyle="cell">
-                  <input inputmode="decimal" formControlName="amount" contractStyle="input" />
+                  <input
+                    inputmode="decimal"
+                    xolAmount
+                    formControlName="amount"
+                    contractStyle="input"
+                  />
                 </td>
                 <td contractStyle="cell">
                   <input
@@ -145,8 +200,10 @@
       <p role="alert" class="error" contractStyle="error">{{ error }}</p>
     }
     <footer contractStyle="toolbar">
-      <button type="button" mat-dialog-close contractStyle="button">Cancel</button
-      ><button class="primary" type="submit" contractStyle="primary">Save layer</button>
+      <button type="button" [mat-dialog-close]="undefined" contractStyle="button">Cancel</button
+      ><button class="primary" type="button" (click)="save()" contractStyle="primary">
+        Save layer
+      </button>
     </footer>
   </form>
 </div>

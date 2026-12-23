@@ -1,6 +1,7 @@
 import { ContractStyleDirective } from '../shared/contract-style.directive';
 import { xolDecimalLabel } from './xol-preview';
 import { CommonModule } from '@angular/common';
+import { XolAdjustmentTableComponent } from './xol-adjustment-table.component';
 import { Component, input, output, signal } from '@angular/core';
 import {
   XolDecimal,
@@ -11,7 +12,7 @@ import {
 @Component({
   selector: 'app-xol-layers',
   standalone: true,
-  imports: [ContractStyleDirective, CommonModule],
+  imports: [ContractStyleDirective, CommonModule, XolAdjustmentTableComponent],
   templateUrl: './xol-layers.component.html',
 })
 export class XolLayersComponent {
@@ -20,6 +21,8 @@ export class XolLayersComponent {
   readonly editable = input(false);
   readonly edit = output<XolLayer>();
   readonly remove = output<XolLayer>();
+  readonly busy = input(false);
+  readonly activate = output<number>();
   readonly expanded = signal(new Set<number>());
   toggle(index: number) {
     this.expanded.update((values) => {

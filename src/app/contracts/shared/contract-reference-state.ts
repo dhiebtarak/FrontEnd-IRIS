@@ -36,6 +36,7 @@ export class ContractReferenceState {
     private readonly getForm: () => ReferenceForm,
     private readonly contractsService: ContractsService,
     private readonly destroyRef: DestroyRef,
+    readonly mainCoversOnly = false,
   ) {}
   get form() {
     return this.getForm();
@@ -705,6 +706,11 @@ export class ContractReferenceState {
     savedSectionIds: number[],
     savedExtensionIds: number[],
   ) {
+    if (this.mainCoversOnly) {
+      this.clearCoverageChildren();
+      this.refreshSnapshot();
+      return of(null);
+    }
     this.refreshSnapshot();
     const validMainCoverIds = this.uniquePositiveNumberArray(mainCoverIds);
 

@@ -1,4 +1,4 @@
-import { XolContractRequest, XolContractResponse } from '../models/xol.model';
+import { XolContractRequest, XolContractResponse, XolAdjustmentCompletion } from '../models/xol.model';
 import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
@@ -29,7 +29,16 @@ export class ContractsService {
   private readonly baseUrl = '/api';
 
   constructor(private readonly httpClient: HttpClient) {}
+  updateXolParticipation(id:number,version:number,writtenSharePct:number|string|null,signedSharePct:number|string|null):Observable<XolContractResponse> {
+    return this.httpClient.put<XolContractResponse>(`${this.baseUrl}/contracts/xol/${id}/participation`,{version,writtenSharePct,signedSharePct});
+  }
 
+  applyXolAdjustment(id:number,layerId:number,version:number,achievedPremium:string,missing?:XolAdjustmentCompletion):Observable<XolContractResponse> {
+    return this.httpClient.post<XolContractResponse>(`${this.baseUrl}/contracts/xol/${id}/layers/${layerId}/adjustments`,{version,achievedPremium,...missing});
+  }
+
+  activateXolLayer(id:number,layerId:number,version:number):Observable<XolContractResponse> { return this.httpClient.post<XolContractResponse>(`${this.baseUrl}/contracts/xol/${id}/layers/${layerId}/activate`,{version}); }
+  readyXolContract(id:number,version:number):Observable<XolContractResponse> { return this.httpClient.post<XolContractResponse>(`${this.baseUrl}/contracts/xol/${id}/ready`,{version}); }
   getXolContract(id:number):Observable<XolContractResponse> { return this.httpClient.get<XolContractResponse>(`${this.baseUrl}/contracts/xol/${id}`); }
   saveXolContract(id:number|null,request:XolContractRequest):Observable<XolContractResponse> {
     return id === null ? this.httpClient.post<XolContractResponse>(`${this.baseUrl}/contracts/xol`,request) : this.httpClient.put<XolContractResponse>(`${this.baseUrl}/contracts/xol/${id}`,request);

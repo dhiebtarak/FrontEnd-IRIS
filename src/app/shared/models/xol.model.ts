@@ -11,6 +11,7 @@ export interface XolReinstatement {
   condition: string;
 }
 export interface XolLayer {
+  capacity?: XolDecimal | null;
   id: number;
   version: number;
   cover: XolDecimal | null;
@@ -50,6 +51,9 @@ export interface XolContractRequest {
   layers: XolLayer[];
 }
 export interface XolLayerResponse {
+  adjustments?: XolAdjustment[];
+  status?: string;
+  canActivate?: boolean;
   id: number;
   version: number;
   number: number;
@@ -66,6 +70,8 @@ export interface XolLayerResponse {
   installments: { details: XolInstallment; status: string; dueToUsAmount: XolDecimal | null }[];
 }
 export interface XolContractResponse {
+  canEditParticipation?: boolean;
+  canApplyAdjustment?: boolean;
   contractId: number;
   umr: string | null;
   status: string;
@@ -73,6 +79,11 @@ export interface XolContractResponse {
   currencyCode: string | null;
   currencyDecimalPlaces: number;
   canEdit: boolean;
+  canManagePlacement?: boolean;
+  canManageDocuments?: boolean;
+  canReady?: boolean;
+  canBind?: boolean;
+  isBackOfficer?: boolean;
   details: XolContractRequest;
   coverages: { id: number; code: string; name: string; level: string }[];
   layers: XolLayerResponse[];
@@ -80,9 +91,45 @@ export interface XolContractResponse {
     id: number;
     name: string;
     status: string | null;
+    idCounterparty?: number;
+    brokeragePct?: XolDecimal | null;
+    premiumReference?: string | null;
+    layers?: {
+      layerId: number;
+      number: number;
+      status: string;
+      mdp: XolDecimal | null;
+      brokerageAmount: XolDecimal | null;
+      netPremium: XolDecimal | null;
+      cover?: XolDecimal | null;
+      retention?: XolDecimal | null;
+      capacity?: XolDecimal | null;
+      epi?: XolDecimal | null;
+      cashLoss?: XolDecimal | null;
+      annualTreatyCapacity?: XolDecimal | null;
+    }[];
     writtenSharePct: XolDecimal | null;
     signedSharePct: XolDecimal | null;
   }[];
+}
+export interface XolAdjustment {
+  id: number;
+  layerId: number;
+  epi: XolDecimal | null;
+  achievedPremium: XolDecimal;
+  adjustableRatePct: XolDecimal;
+  mdp: XolDecimal;
+  loading: string | null;
+  grossAdjustedPremium: XolDecimal;
+  additionalPremium: XolDecimal;
+  currencyCode: string;
+  currencyDecimalPlaces: number;
+  createdAt: string;
+}
+export interface XolAdjustmentCompletion {
+  epi?: XolDecimal | null;
+  adjustableRatePct?: XolDecimal | null;
+  mdp?: XolDecimal | null;
 }
 export function emptyXolLayer(): XolLayer {
   return {

@@ -1,4 +1,5 @@
 import { ContractStyleDirective } from '../shared/contract-style.directive';
+import { serviceErrorMessages } from '../shared/service-error';
 import { CommonModule } from '@angular/common';
 import {
   Component,
@@ -37,7 +38,13 @@ import { DocumentAttachmentsComponent } from '../../shared/components/document-a
 import { ContractCreationStepperComponent } from '../contract-creation-stepper/contract-creation-stepper.component';
 import { XolLayerModalComponent } from './xol-layer-modal.component';
 import { XolLayersComponent } from './xol-layers.component';
+import { xolLayerChain } from './xol-layer-chain';
 import { xolDecimalLabel, xolPreview, xolSharePreview } from './xol-preview';
+import { XolPanelDialogComponent } from './xol-panel-dialog.component';
+import { XolAdjustmentDialogComponent } from './xol-adjustment-dialog.component';
+import { XolParticipationDialogComponent } from './xol-participation-dialog.component';
+import { XolAdjustmentTableComponent } from './xol-adjustment-table.component';
+import { Observable } from 'rxjs';
 import { COUNTRY_NAMES } from '../../shared/data/countries';
 const text = () => new FormControl('', { nonNullable: true });
 const money = () =>
@@ -60,6 +67,7 @@ const money = () =>
     DocumentAttachmentsComponent,
     ContractCreationStepperComponent,
     XolLayersComponent,
+    XolAdjustmentTableComponent,
   ],
   templateUrl: './xol-contract.component.html',
 })
@@ -75,12 +83,16 @@ export class XolContractComponent implements OnInit {
   readonly loading = signal(false);
   readonly saving = signal(false);
   readonly error = signal('');
+  readonly errorToastVisible = signal(true);
   readonly referenceError = signal('');
   readonly currencies = signal<CurrencyReference[]>([]);
   readonly countrySearch = signal('');
   readonly selectedPanel = signal<number | null>(null);
   readonly lossBases = signal<string[]>([]);
   readonly numberLabel = xolDecimalLabel;
+  moneyLabel(value: XolDecimal | null | undefined, currency: string | null): string {
+    return value == null ? 'Not provided' : `${currency ?? ''} ${this.numberLabel(value)}`.trim();
+  }
   readonly form = new FormGroup(
     {
       name: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(255)] }),
@@ -115,7 +127,7 @@ export class XolContractComponent implements OnInit {
       },
     },
   );
-  readonly references = new ContractReferenceState(() => this.form, this.api, this.destroy);
+  readonly references = new ContractReferenceState(() => this.form, this.api, this.destroy, true);
   readonly referenceBusy = computed(
     () =>
       this.references.isMainCoverLoading() ||
@@ -208,6 +220,7 @@ export class XolContractComponent implements OnInit {
     });
   }
   loadReferences(): void {
+    this.errorToastVisible.set(true);
     this.referenceError.set('');
     this.references.isMainCoverLoading.set(true);
     forkJoin({
@@ -267,8 +280,8 @@ export class XolContractComponent implements OnInit {
         primaryMainCoverId: selected?.primaryMainCoverId ?? null,
         coverageIds: selected?.coverageIds ?? [],
         mainCoverId: selected?.mainCoverId ?? selected?.primaryMainCoverId ?? null,
-        sectionIds: selected?.sectionIds ?? [],
-        extensionIds: selected?.extensionIds ?? [],
+        sectionIds: [],
+        extensionIds: [],
       },
       { emitEvent: false },
     );
@@ -294,15 +307,38 @@ export class XolContractComponent implements OnInit {
   }
   editLayer(layer?: XolLayer): void {
     if (!this.canEdit) return;
+    const position = layer
+      ? this.layers.controls.findIndex(
+          (control) => control.value === layer || (layer.id > 0 && control.value.id === layer.id),
+        )
+      : this.layers.length;
+    const requiredRetention =
+      position > 0
+        ? (xolLayerChain(this.layers.getRawValue())[position - 1]?.capacity ?? null)
+        : null;
+    if (position > 0 && requiredRetention === null) {
+      this.errorToastVisible.set(true);
+      this.error.set(
+        'Complete the preceding layer cover and retention before configuring the next layer.',
+      );
+      return;
+    }
     this.dialog
       .open(XolLayerModalComponent, {
         width: '1000px',
         maxWidth: '95vw',
-        disableClose: true,
+        disableClose: false,
         data: {
           layer: structuredClone(layer ?? emptyXolLayer()),
+          requiredRetention,
           inception: this.form.controls.inceptionDate.value,
           expiry: this.form.controls.expiryDate.value,
+          currencyDecimalPlaces:
+            this.currencies().find(
+              (currency) => currency.id === this.form.controls.currencyId.value,
+            )?.decimalPlaces ??
+            this.contract()?.currencyDecimalPlaces ??
+            2,
         },
       })
       .afterClosed()
@@ -316,6 +352,7 @@ export class XolContractComponent implements OnInit {
           : -1;
         if (index >= 0) this.layers.at(index).setValue(result);
         else this.layers.push(new FormControl(result, { nonNullable: true }));
+        this.applyLayerChain();
         this.form.markAsDirty();
         if (!this.editing()) this.save(true);
       });
@@ -327,9 +364,15 @@ export class XolContractComponent implements OnInit {
     );
     if (i >= 0) {
       this.layers.removeAt(i);
+      this.applyLayerChain();
       this.form.markAsDirty();
       if (!this.editing()) this.save(true);
     }
+  }
+  private applyLayerChain(): void {
+    xolLayerChain(this.layers.getRawValue()).forEach((layer, index) =>
+      this.layers.at(index).setValue(layer),
+    );
   }
   readonly previewLayers = computed<XolLayerResponse[]>(() => {
     this.formValue();
@@ -375,6 +418,7 @@ export class XolContractComponent implements OnInit {
   save(draft: boolean): void {
     if (this.saving() || this.referenceBusy() || !this.canEdit) return;
     this.error.set('');
+    this.errorToastVisible.set(true);
     this.form.markAllAsTouched();
     if (this.form.invalid) {
       this.error.set('Correct invalid dates, percentages, amounts or memo length.');
@@ -396,7 +440,13 @@ export class XolContractComponent implements OnInit {
       signedSharePct: f.signedSharePct === '' ? null : f.signedSharePct,
       layers: this.layers.getRawValue(),
       coverageSelection: primary
-        ? { ...selection, primaryMainCoverId: primary, mainCoverId: primary }
+        ? {
+            ...selection,
+            primaryMainCoverId: primary,
+            mainCoverId: primary,
+            sectionIds: [],
+            extensionIds: [],
+          }
         : null,
     };
     this.saving.set(true);
@@ -418,19 +468,94 @@ export class XolContractComponent implements OnInit {
         error: (e) => this.showError(e),
       });
   }
+  activateLayer(layerId: number): void {
+    const c = this.contract();
+    if (
+      !c ||
+      this.saving() ||
+      this.loading() ||
+      !c.layers.some((l) => l.id === layerId && l.canActivate)
+    )
+      return;
+    this.saving.set(true);
+    this.api
+      .activateXolLayer(c.contractId, layerId, c.details.version)
+      .pipe(
+        finalize(() => this.saving.set(false)),
+        takeUntilDestroyed(this.destroy),
+      )
+      .subscribe({ next: (r) => this.hydrate(r), error: (e) => this.showError(e) });
+  }
+  applyAdjustment(layerId?: number): void {
+    const c = this.contract();
+    if (!c?.canApplyAdjustment || this.saving() || this.loading() || this.form.dirty) return;
+    if (layerId !== undefined && !c.layers.some((layer) => layer.id === layerId)) return;
+    this.dialog
+      .open(XolAdjustmentDialogComponent, {
+        width: '750px',
+        maxWidth: '95vw',
+        data: { ...c, initialLayerId: layerId },
+      })
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe((result: XolContractResponse | undefined) => {
+        if (result) this.hydrate(result);
+      });
+  }
+  editParticipation(): void {
+    const c = this.contract();
+    if (!c?.canEditParticipation || this.saving() || this.loading() || this.form.dirty) return;
+    this.dialog
+      .open(XolParticipationDialogComponent, { width: '600px', maxWidth: '95vw', data: c })
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe((result: XolContractResponse | undefined) => {
+        if (result) this.hydrate(result);
+      });
+  }
+  workflow(action: 'ready' | 'bind' | 'confirm', panelId?: number): void {
+    const c = this.contract();
+    if (!c || this.saving() || this.loading() || this.form.dirty) return;
+    if (
+      (action === 'ready' && !c.canReady) ||
+      (action === 'bind' && !c.canBind) ||
+      (action === 'confirm' && !c.canManagePlacement)
+    )
+      return;
+    this.saving.set(true);
+    const call: Observable<unknown> =
+      action === 'ready'
+        ? this.api.readyXolContract(c.contractId, c.details.version)
+        : action === 'bind'
+          ? this.api.startBindingPhase(c.contractId)
+          : this.api.confirmContractPanel(c.contractId, panelId!);
+    call
+      .pipe(
+        finalize(() => this.saving.set(false)),
+        takeUntilDestroyed(this.destroy),
+      )
+      .subscribe({ next: () => this.load(c.contractId), error: (e) => this.showError(e) });
+  }
+  editPanel(panel?: XolContractResponse['panels'][number]): void {
+    const c = this.contract();
+    if (!c?.canManagePlacement || this.saving() || this.form.dirty) return;
+    this.dialog
+      .open(XolPanelDialogComponent, {
+        width: '600px',
+        maxWidth: '95vw',
+        disableClose: true,
+        data: { contractId: c.contractId, panel },
+      })
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe((saved) => {
+        if (saved) this.load(c.contractId);
+      });
+  }
   private showError(e: { error?: { message?: string; errors?: unknown }; status?: number }): void {
     if (this.form.dirty) this.editing.set(true);
-    const body = e.error;
-    const details = Array.isArray(body?.errors) ? body.errors.join('\n') : '';
-    this.error.set(
-      [
-        body?.message ?? 'The request failed. Your entered information is preserved.',
-        details,
-        e.status === 409 ? 'Reload the contract before retrying a conflicting update.' : '',
-      ]
-        .filter(Boolean)
-        .join('\n'),
-    );
+    this.errorToastVisible.set(true);
+    this.error.set(serviceErrorMessages(e).join('\n'));
   }
   canDeactivate(): boolean {
     return !this.form.dirty || confirm('Leave this page and discard unsaved XOL changes?');

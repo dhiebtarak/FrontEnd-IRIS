@@ -76,6 +76,7 @@ export const routes: Routes = [
       { path: 'outgoing-remittances', loadComponent: () => import('./workspaces/reassurance/financial-workspace/financial-workspace-page.component').then(m => m.FinancialWorkspacePageComponent), data: { role: 'back-office', page: 'remittances' } },
       { path: 'invoices', loadComponent: () => import('./workspaces/reassurance/financial-workspace/financial-workspace-page.component').then(m => m.FinancialWorkspacePageComponent), data: { role: 'back-office', page: 'invoices' } },
       {path:'contracts/xol/:contractId',loadComponent:()=>import('./contracts/xol/xol-contract.component').then(m=>m.XolContractComponent),data:{workspace:'back-office',readonly:true}},
+      {path:'xol-installments',loadComponent:()=>import('./contracts/xol/xol-followup.component').then(m=>m.XolFollowupComponent)},
       { path: 'contracts', component: ContractsListComponent, data: { workspace: 'back-office', readonly: true } },
       { path: 'contracts/:contractId/overview', component: ContractOverviewComponent, data: { workspace: 'back-office', readonly: true } },
       { path: 'contracts/overview', component: ContractOverviewComponent, data: { workspace: 'back-office', readonly: true } },

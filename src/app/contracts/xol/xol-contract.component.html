@@ -39,15 +39,19 @@
             <div class="toolbar" contractStyle="toolbar">
               <app-document-attachments
                 [context]="{ scope: 'contract', contractId: c.contractId }"
-                [readOnly]="!c.canEdit"
-              /><button
-                type="button"
-                disabled
-                title="Year-end adjustment is scheduled for a later phase"
-                contractStyle="button"
-              >
-                Apply Adjustment</button
-              ><button
+                [readOnly]="!c.canManageDocuments"
+              />
+              @if (c.canApplyAdjustment && !editing()) {
+                <button
+                  type="button"
+                  [disabled]="saving() || loading() || form.dirty"
+                  (click)="applyAdjustment()"
+                  contractStyle="button"
+                >
+                  Apply Adjustment
+                </button>
+              }
+              <button
                 type="button"
                 disabled
                 title="Treaty claim entry is scheduled for a later phase"
@@ -55,6 +59,53 @@
               >
                 Add Claim
               </button>
+              @if (!editing()) {
+                @if (c.canEditParticipation) {
+                  <button
+                    type="button"
+                    contractStyle="button"
+                    [disabled]="saving() || loading()"
+                    (click)="editParticipation()"
+                  >
+                    Edit participation
+                  </button>
+                  @if (!c.canManagePlacement) {
+                    <p contractStyle="hint">
+                      Enter a positive signed share in participation before adding reinsurers.
+                    </p>
+                  }
+                }
+                @if (c.canReady) {
+                  <button
+                    type="button"
+                    contractStyle="primary"
+                    [disabled]="saving() || loading() || form.dirty"
+                    (click)="workflow('ready')"
+                  >
+                    Ready for placement
+                  </button>
+                }
+                @if (c.canManagePlacement) {
+                  <button
+                    type="button"
+                    contractStyle="button"
+                    [disabled]="saving() || loading()"
+                    (click)="editPanel()"
+                  >
+                    Add reinsurer
+                  </button>
+                }
+                @if (c.canBind) {
+                  <button
+                    type="button"
+                    contractStyle="primary"
+                    [disabled]="saving() || loading()"
+                    (click)="workflow('bind')"
+                  >
+                    Bind contract
+                  </button>
+                }
+              }
               @if (c.canEdit && !editing()) {
                 <button
                   class="primary"
@@ -80,14 +131,6 @@
           <p contractStyle="hint">Preparing the saved contract details.</p>
         </div>
       </section>
-    }
-    @if (error()) {
-      <p class="error" role="alert" contractStyle="error">{{ error() }}</p>
-      @if (contract()) {
-        <button type="button" (click)="load(contract()!.contractId)" contractStyle="button">
-          Reload saved contract
-        </button>
-      }
     }
     @if (referenceError()) {
       <p class="error" role="alert" contractStyle="error">{{ referenceError() }}</p>
@@ -151,15 +194,8 @@
                   contractStyle="input" /><datalist id="lossBases">
                   @for (option of lossBases(); track option) {
                     <option [value]="option"></option>
-                  }</datalist></label
-              ><label contractStyle="field"
-                >Treaty year<input
-                  type="number"
-                  min="1900"
-                  max="9999"
-                  formControlName="treatyYear"
-                  contractStyle="input"
-              /></label>
+                  }</datalist
+              ></label>
               <div class="territory-field">
                 <span
                   id="territories-excluded-label"
@@ -209,10 +245,6 @@
               <label contractStyle="field"
                 >Event definition<input
                   formControlName="eventDefinition"
-                  contractStyle="input" /></label
-              ><label contractStyle="field"
-                >Hours clause - event window<input
-                  formControlName="eventWindow"
                   contractStyle="input" /></label
               ><label contractStyle="field"
                 >Number of hours<input
@@ -491,13 +523,39 @@
               [layers]="c.layers"
               [currency]="c.currencyCode || ''"
               [editable]="c.canEdit"
+              [busy]="saving()"
+              (activate)="activateLayer($event)"
               (edit)="editLayer($event)"
               (remove)="removeLayer($event)"
             />
           </section>
           <section class="card" contractStyle="card">
             <h2 contractStyle="heading2">Year-end adjustment</h2>
-            <p contractStyle="hint">Year-end adjustments will be available in a later phase.</p>
+            <p class="mb-4" contractStyle="hint">
+              Saved results at 100% of each layer. Loading is already included in the adjustable
+              rate.
+            </p>
+            @for (layer of c.layers; track layer.id) {
+              <div class="mb-3 mt-5 flex flex-wrap items-center justify-between gap-3">
+                <h3 contractStyle="heading3">Layer {{ layer.number }}</h3>
+                <button
+                  type="button"
+                  contractStyle="button"
+                  [disabled]="!c.canApplyAdjustment || saving() || loading() || form.dirty"
+                  [title]="
+                    c.canApplyAdjustment
+                      ? 'Record an adjustment for this layer'
+                      : 'Adjustments are available on Bound contracts'
+                  "
+                  (click)="applyAdjustment(layer.id)"
+                >
+                  Add adjustment
+                </button>
+              </div>
+              <app-xol-adjustment-table [adjustments]="layer.adjustments ?? []" />
+            } @empty {
+              <p contractStyle="hint">No layers configured.</p>
+            }
           </section>
           <section class="card" contractStyle="card">
             <h2 contractStyle="heading2">Internal memo</h2>
@@ -509,22 +567,153 @@
               <section class="card" contractStyle="card">
                 <p class="eyebrow" contractStyle="eyebrow">Reinsurer placement</p>
                 <h2 contractStyle="heading2">{{ panel.name }}</h2>
+                <h3 class="mb-3" contractStyle="heading3">Contract information</h3>
+                <dl class="mb-5" contractStyle="info">
+                  <div>
+                    <dt contractStyle="dataLabel">UMR</dt>
+                    <dd contractStyle="dataValue">{{ c.umr || 'Not provided' }}</dd>
+                  </div>
+                  <div>
+                    <dt contractStyle="dataLabel">Contract</dt>
+                    <dd contractStyle="dataValue">{{ c.details.name || 'Not provided' }}</dd>
+                  </div>
+                  <div>
+                    <dt contractStyle="dataLabel">Cedent</dt>
+                    <dd contractStyle="dataValue">{{ c.cedentName || 'Not provided' }}</dd>
+                  </div>
+                  <div>
+                    <dt contractStyle="dataLabel">Type</dt>
+                    <dd contractStyle="dataValue">XOL</dd>
+                  </div>
+                  <div>
+                    <dt contractStyle="dataLabel">Currency</dt>
+                    <dd contractStyle="dataValue">{{ c.currencyCode }}</dd>
+                  </div>
+                  <div>
+                    <dt contractStyle="dataLabel">Contract status</dt>
+                    <dd contractStyle="dataValue">{{ statusDisplay(c.status) }}</dd>
+                  </div>
+                  <div>
+                    <dt contractStyle="dataLabel">Inception</dt>
+                    <dd contractStyle="dataValue">
+                      {{
+                        c.details.inceptionDate
+                          ? (c.details.inceptionDate | date: 'dd/MM/yyyy')
+                          : 'Not provided'
+                      }}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt contractStyle="dataLabel">Expiry</dt>
+                    <dd contractStyle="dataValue">
+                      {{
+                        c.details.expiryDate
+                          ? (c.details.expiryDate | date: 'dd/MM/yyyy')
+                          : 'Not provided'
+                      }}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt contractStyle="dataLabel">Loss basis</dt>
+                    <dd contractStyle="dataValue">{{ c.details.lossBasis || 'Not provided' }}</dd>
+                  </div>
+                </dl>
                 <span class="pill" contractStyle="pill">{{ panel.status || 'Not provided' }}</span>
-                <dl contractStyle="info">
+                <app-document-attachments
+                  [context]="{ scope: 'placement', contractId: c.contractId, panelId: panel.id }"
+                  [readOnly]="!c.canManageDocuments"
+                />
+                @if (c.canManagePlacement) {
+                  <button type="button" contractStyle="button" (click)="editPanel(panel)">
+                    Edit reinsurer
+                  </button>
+                  @if (panel.status !== 'Confirmed') {
+                    <button
+                      type="button"
+                      contractStyle="primary"
+                      [disabled]="saving()"
+                      (click)="workflow('confirm', panel.id)"
+                    >
+                      Confirm reinsurer
+                    </button>
+                  }
+                }
+                <dl contractStyle="info" aria-label="Reinsurer participation">
                   <div>
                     <dt contractStyle="dataLabel">Written share</dt>
                     <dd contractStyle="dataValue">
-                      {{ panel.writtenSharePct ?? 'Not provided' }}%
+                      {{
+                        panel.writtenSharePct == null
+                          ? 'Not provided'
+                          : numberLabel(panel.writtenSharePct) + '%'
+                      }}
                     </dd>
                   </div>
                   <div>
                     <dt contractStyle="dataLabel">Signed share</dt>
-                    <dd contractStyle="dataValue">{{ panel.signedSharePct ?? 'Not provided' }}%</dd>
+                    <dd contractStyle="dataValue">
+                      {{
+                        panel.signedSharePct == null
+                          ? 'Not provided'
+                          : numberLabel(panel.signedSharePct) + '%'
+                      }}
+                    </dd>
                   </div>
                 </dl>
                 <p contractStyle="hint">
-                  Layer brokerage and closing operations will be available in a later phase.
+                  Brokerage: {{ numberLabel(panel.brokeragePct ?? null) }}%. Amounts below use this
+                  reinsurer's signed share:
+                  {{
+                    panel.signedSharePct == null
+                      ? 'Not provided'
+                      : numberLabel(panel.signedSharePct) + '%'
+                  }}.
                 </p>
+                <div class="overflow-x-auto">
+                  <table contractStyle="table" aria-label="Reinsurer layer premiums">
+                    <thead>
+                      <tr>
+                        <th contractStyle="column">Layer</th>
+                        <th contractStyle="column">Status</th>
+                        <th contractStyle="column">Cover xs retention</th>
+                        <th contractStyle="column">Capacity</th>
+                        <th contractStyle="column">EPI</th>
+                        <th contractStyle="column">MDP</th>
+                        <th contractStyle="column">Brokerage</th>
+                        <th contractStyle="column">Net premium</th>
+                        <th contractStyle="column">Cash loss</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (layer of panel.layers ?? []; track layer.layerId) {
+                        <tr>
+                          <td contractStyle="cell">{{ layer.number }}</td>
+                          <td contractStyle="cell">{{ layer.status }}</td>
+                          <td contractStyle="cell">
+                            {{ moneyLabel(layer.cover, c.currencyCode) }} xs
+                            {{ moneyLabel(layer.retention, c.currencyCode) }}
+                          </td>
+                          <td contractStyle="cell">
+                            {{ moneyLabel(layer.capacity, c.currencyCode) }}
+                          </td>
+                          <td contractStyle="cell">{{ moneyLabel(layer.epi, c.currencyCode) }}</td>
+                          <td contractStyle="cell">
+                            {{ moneyLabel(layer.mdp, c.currencyCode) }}
+                          </td>
+                          <td contractStyle="cell">
+                            {{ moneyLabel(layer.brokerageAmount, c.currencyCode) }}
+                          </td>
+                          <td contractStyle="cell">
+                            {{ moneyLabel(layer.netPremium, c.currencyCode) }}
+                          </td>
+                          <td contractStyle="cell">
+                            {{ moneyLabel(layer.cashLoss, c.currencyCode) }}
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
               </section>
             }
           }
@@ -532,4 +721,29 @@
       </div>
     }
   </main>
+  @if ((error() || referenceError()) && errorToastVisible()) {
+    <aside
+      role="alert"
+      aria-label="XOL request failed"
+      class="fixed bottom-4 right-4 z-[90] max-h-[60vh] w-[calc(100vw-2rem)] max-w-lg overflow-y-auto rounded-2xl border border-rose-300 bg-white p-5 text-sm text-rose-950 shadow-2xl"
+    >
+      <div class="flex items-start justify-between gap-3">
+        <p class="font-bold">The request could not be completed</p>
+        <button
+          type="button"
+          aria-label="Dismiss error"
+          (click)="errorToastVisible.set(false)"
+          class="rounded px-2 text-xl"
+        >
+          &times;
+        </button>
+      </div>
+      <p class="mt-2 whitespace-pre-line">{{ error() || referenceError() }}</p>
+      @if (contract()) {
+        <button type="button" (click)="load(contract()!.contractId)" contractStyle="button">
+          Reload saved contract
+        </button>
+      }
+    </aside>
+  }
 </div>
