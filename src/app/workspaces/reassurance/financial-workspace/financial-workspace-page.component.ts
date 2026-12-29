@@ -378,7 +378,7 @@ export class FinancialWorkspacePageComponent implements OnInit {
       case 'dashboard':
         return 'Dashboard';
       case 'receipts':
-        return this.role() === 'finance' ? 'Incoming Remittances' : 'Receipt Pairing';
+        return this.role() === 'finance' ? 'Incoming Remittances' : 'Account Pairing';
       case 'bank-accounts':
         return 'Counterparty Bank Accounts';
       case 'disbursements':

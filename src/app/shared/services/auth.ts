@@ -60,7 +60,7 @@ export const ACCESS_MODULES = [
   { key: 'Counterparties', label: 'Counterparties', description: 'Front Officer counterparty screens' },
   { key: 'Contracts', label: 'Contracts', description: 'Contract creation and placement screens' },
   { key: 'Claims', label: 'Claims', description: 'Claims screens' },
-  { key: 'BackOffice', label: 'Back Officer', description: 'Receipt pairing, invoices and outgoing remittances' },
+  { key: 'BackOffice', label: 'Back Officer', description: 'Account pairing, invoices and outgoing remittances' },
   { key: 'Encaissement', label: 'Encaissement', description: 'Incoming receipts and allocations' },
   { key: 'Decaissement', label: 'Decaissement', description: 'Outgoing payments and disbursements' },
   { key: 'CounterpartyBankAccounts', label: 'Counterparty Bank Accounts', description: 'Cedent and reinsurer bank accounts' }
