@@ -1,4 +1,4 @@
-import { proportionalType } from '../../shared/models/treaty-type.util';
+import { isXolType, proportionalType } from '../../shared/models/treaty-type.util';
 import { DatePipe, NgClass } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
@@ -242,18 +242,38 @@ export class ContractsListComponent implements OnInit {
     return getContractStatusDisplay(contract.status);
   }
 
-  canViewDetails(contract:ContractListItem):boolean { return Number.isInteger(contract.idContract) && contract.idContract>0 && (this.isFacultative(contract)||!!proportionalType(contract.contractType,contract.typeOfBusiness)); }
-  getDetailsRoute(contract: ContractListItem): string | null {
-    if(!this.canViewDetails(contract))return null;
-    if(proportionalType(contract.contractType,contract.typeOfBusiness)) return `/workspace/reassurance/${this.isBackOfficeMode()?'back-officer':'front-officer'}/contracts/proportional/${contract.idContract}`;
+  isXol(contract: ContractListItem): boolean {
+    return isXolType(contract.contractType, contract.typeOfBusiness);
+  }
 
+  canViewDetails(contract: ContractListItem): boolean {
+    return Number.isInteger(contract.idContract) && contract.idContract > 0 &&
+      (this.isFacultative(contract) || this.isXol(contract) ||
+        proportionalType(contract.contractType, contract.typeOfBusiness) !== null);
+  }
+
+  contractTypeLabel(contract: ContractListItem): string {
+    if (this.isXol(contract)) return 'XOL';
+    const kind = proportionalType(contract.contractType, contract.typeOfBusiness);
+    return kind === 'QuotaShare' ? 'Quota Share' : kind ?? contract.contractType ?? 'Not provided';
+  }
+
+  getDetailsRoute(contract: ContractListItem): string | null {
+    if (!this.canViewDetails(contract)) return null;
+    const workspace = this.isBackOfficeMode() ? 'back-officer' : 'front-officer';
+    const base = `/workspace/reassurance/${workspace}/contracts`;
+    if (this.isXol(contract)) return `${base}/xol/${contract.idContract}`;
+    if (proportionalType(contract.contractType, contract.typeOfBusiness))
+      return `${base}/proportional/${contract.idContract}`;
     return this.isBackOfficeMode()
-      ? `/workspace/reassurance/back-officer/contracts/${contract.idContract}/overview`
+      ? `${base}/${contract.idContract}/overview`
       : this.overviewRoute();
   }
 
   getDetailsQueryParams(contract: ContractListItem): { contractId: number } | null {
-    return !this.canViewDetails(contract)||this.isBackOfficeMode()||proportionalType(contract.contractType,contract.typeOfBusiness) ? null : { contractId: contract.idContract };
+    return !this.canViewDetails(contract) || this.isBackOfficeMode() || this.isXol(contract) ||
+      proportionalType(contract.contractType, contract.typeOfBusiness)
+      ? null : { contractId: contract.idContract };
   }
 
   getStatusClasses(status: string): string {

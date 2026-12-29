@@ -227,6 +227,17 @@ describe('NotificationBellComponent', () => {
     );
     expect(fixture.componentInstance.isOpen()).toBe(false);
   });
+  it.each(['front-officer', 'back-officer'])(
+    'opens the supplied %s XOL contract link instead of the facultative overview', (workspace) => {
+      const target = `/workspace/reassurance/${workspace}/contracts/xol/55`;
+      fixture.componentInstance.navigateToNotification({
+        idNotification: 201, notificationType: 'XolContractBound', title: 'XOL bound',
+        message: 'XOL contract', entityType: 'CONTRACT', entityId: 55,
+        contractId: 55, targetRoute: target, isRead: true, createdAt: '2026-12-29T09:00:00Z',
+      });
+      expect(router.navigate).toHaveBeenCalledWith([target], { queryParams: { notificationId: 201 } });
+    },
+  );
   it.each(['ProportionalExpectedStatementDue', 'ProportionalExpectedSettlementDue'])(
     'displays %s as an informational alert without navigating to a restricted workspace',
     (notificationType) => {

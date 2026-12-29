@@ -209,7 +209,7 @@
                 <td class="px-4 py-4 text-iris-slate">{{ contract.cedentName }}</td>
                 <td class="px-4 py-4 text-iris-slate">
                   @if (contract.contractType) {
-                    {{ contract.contractType }}
+                    {{ contractTypeLabel(contract) }}
                   } @else {
                     N/A
                   }
@@ -254,7 +254,7 @@
                 <dt class="font-bold text-iris-navy">Type</dt>
                 <dd class="mt-1 text-iris-slate">
                   @if (contract.contractType) {
-                    {{ contract.contractType }}
+                    {{ contractTypeLabel(contract) }}
                   } @else {
                     N/A
                   }
