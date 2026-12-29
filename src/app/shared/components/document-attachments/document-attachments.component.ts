@@ -1,3 +1,4 @@
+import {FormsModule} from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { Component, ElementRef, HostListener, Input, OnDestroy, Optional, ViewChild, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -12,7 +13,7 @@ const allowedDocumentExtensions = new Set(['.pdf', '.png', '.jpg', '.jpeg']);
 @Component({
   selector: 'app-document-attachments',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule,FormsModule],
   templateUrl: './document-attachments.component.html'
 })
 export class DocumentAttachmentsComponent implements OnDestroy {
@@ -20,6 +21,11 @@ export class DocumentAttachmentsComponent implements OnDestroy {
   @Input() title = 'Contract documents';
   @Input() readOnly = false;
   @Input() draft = false;
+  @Input() treatyMetadata=false;
+  documentType="Offer emails";
+  confidentialityLevel="Internal";
+  readonly treatyTypes=["Offer emails","Confirmation emails","Signed slip","Treaty statements"];
+  readonly confidentialityLevels=["Internal","Restricted","Confidential"];
   @ViewChild('dialog') private dialog?: ElementRef<HTMLElement>;
   @ViewChild('confirmDialog') private confirmDialog?: ElementRef<HTMLElement>;
   @ViewChild('fileInput') private fileInput?: ElementRef<HTMLInputElement>;
@@ -148,7 +154,8 @@ export class DocumentAttachmentsComponent implements OnDestroy {
       const request: DocumentUploadRequest = {
         fileName: file.name,
         mimeType: file.type || 'application/octet-stream',
-        contentBase64
+        contentBase64,
+        ...(this.treatyMetadata?{documentType:this.documentType,confidentialityLevel:this.confidentialityLevel}:{})
       };
 
       if (this.isDraft) {

@@ -28,3 +28,17 @@
     margin: 0;
   }
 }
+
+/* Calendar controls always read from left to right, regardless of locale or container direction. */
+input[type='date'],
+input[type='datetime-local'],
+input[type='month'],
+input[type='time'] {
+  direction: ltr;
+  text-align: left;
+  unicode-bidi: isolate;
+}
+input[type='date']::-webkit-datetime-edit,
+input[type='datetime-local']::-webkit-datetime-edit {
+  direction: ltr;
+}

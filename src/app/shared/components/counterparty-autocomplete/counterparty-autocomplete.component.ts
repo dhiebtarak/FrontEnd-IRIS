@@ -115,6 +115,7 @@ export class CounterpartyAutocompleteComponent implements OnChanges {
   @Input() label = 'Counterparty';
   @Input() selected: CounterpartyListItem | null = null;
   @Input() activeOnly = false;
+  @Input() type: string|undefined;
   @Output() readonly selectionChange = new EventEmitter<CounterpartyListItem | null>();
   readonly search = new FormControl('', { nonNullable: true });
   readonly options = signal<CounterpartyListItem[]>([]);
@@ -145,6 +146,7 @@ export class CounterpartyAutocompleteComponent implements OnChanges {
             switchMap(() =>
               this.service.getCounterparties({
                 search: query.search,
+                ...(this.type?{type:this.type}:{}),
                 pageNumber: query.page,
                 pageSize: 20,
                 ...(this.activeOnly ? { isActive: true } : {}),

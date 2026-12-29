@@ -1,0 +1,514 @@
+OPTIMA-REA  ·  JIRA TICKETS
+Proportional treaties
+Ticket list
+Key
+Title
+User
+Screen
+Depends on
+PROP-01
+Treaty list
+Front Officer
+12
+—
+PROP-02
+Contract type — Treaty branch
+Front Officer
+01
+PROP-01
+PROP-03
+Quota Share information form
+Front Officer
+02
+PROP-02
+PROP-04
+Surplus information form
+Front Officer
+06
+PROP-02, PROP-03
+PROP-05
+Treaty contract page — overview
+Front Officer
+03a
+PROP-03, PROP-04
+PROP-06
+Statement frequency modal
+Front Officer
+04
+PROP-05
+PROP-07
+Statements table
+Front Officer
+03b
+PROP-06
+PROP-08
+Reserves modal
+Front Officer
+05
+PROP-05
+PROP-09
+Profit commission modal
+Front Officer
+09
+PROP-05
+PROP-10
+Treaty documents modal
+Front Officer
+10
+PROP-05
+PROP-11
+Reinsurer tab
+Front Officer
+20
+PROP-05
+PROP-12
+Apply statement
+Back Officer
+14
+PROP-07, PROP-08, PROP-09
+PROP-13
+Closing follow-up
+Back Officer
+17
+PROP-12
+PROP-14
+Reinsurer closings
+Back Officer
+18
+PROP-11, PROP-13
+Tickets
+PROP-01  ·  Treaty list
+Type
+User
+Screen
+Depends on
+Attach
+Story
+Front Officer
+12
+—
+12_treaty_list_v2.png
+GOAL
+List all treaties. Open one or create a new one.
+FIELDS
+Columns: UMR, contract name, type, cedent, currency, inception, expiry, status, Open.
+Search: UMR, contract name or cedent.
+Filters: treaty type (Quota Share, Surplus, XOL), status, inception year.
+RULES
+Search and filters combine.
+Open → contract page (PROP-05).
++ Create Contract → contract type (PROP-02).
+Type label is XOL, never "Non-Proportional".
+DONE WHEN
+Search and the 3 filters work together.
+Open and Create Contract go to the right screen.
+SCREEN
+
+Screen 12 · 12_treaty_list_v2.png · mock data
+PROP-02  ·  Contract type — Treaty branch
+Type
+User
+Screen
+Depends on
+Attach
+Story
+Front Officer
+01
+PROP-01
+01_type_v2.png
+GOAL
+Choose the family, then the treaty type.
+FIELDS
+Stepper: 1 Type · 2 Information · 3 Contract Overview.
+Family cards: Facultative, Treaty.
+Treaty type cards: Quota Share (Proportional), Surplus (Proportional), XOL (Excess of loss).
+RULES
+Treaty type cards show only after Treaty is chosen.
+Options come from the reference-data API. They stay visible when not built yet, with a badge: Available now or Coming soon.
+Continue to Information → QS form (PROP-03) or Surplus form (PROP-04).
+Cancel and Return → back.
+DONE WHEN
+Each type opens its own form.
+Badges follow the API.
+SCREEN
+
+Screen 01 · 01_type_v2.png · mock data
+PROP-03  ·  Quota Share information form
+Type
+User
+Screen
+Depends on
+Attach
+Story
+Front Officer
+02
+PROP-02
+02_qs_information_v2.png
+GOAL
+Create a QS treaty with status Draft.
+FIELDS
+1 General: contract name, cedent (search), currency, inception date + expiry date (same row), reception date, type of business (read-only "Treaty – Quota Share"), status (read-only "Draft").
+2 Coverage: coverages (multi-select, search by code or description, grouped by main class), treaty capacity, limit of liability, EPI, retention %, cession %, retention amount (calc), cession amount (calc).
+3 Commission: starting commission %, type Fixed | Sliding scale. Sliding scale adds min / max commission % and min / max loss ratio %.
+4 Participation: written share %, signed share %.
+5 Internal memo: optional, max 500 characters, counter.
+Contract Snapshot (right): live summary of what is entered.
+RULES
+Retention % + cession % = 100%. Otherwise show the error.
+Retention amount = capacity × retention %. Cession amount = capacity × cession %.
+UMR is generated on Create Contract, not before.
+Save Draft at any time, incomplete allowed.
+Create Contract → status Draft, opens the contract page (PROP-05).
+Example: capacity 5 000 000, 25% / 75% → 1 250 000 / 3 750 000.
+DONE WHEN
+Amounts recalculate live.
+100% rule enforced.
+UMR created only on Create Contract.
+OPEN
+Mandatory fields for Create Contract [TBC].
+SCREEN
+
+
+Screen 02 · 02_qs_information_v2.png · mock data
+PROP-04  ·  Surplus information form
+Type
+User
+Screen
+Depends on
+Attach
+Story
+Front Officer
+06
+PROP-02, PROP-03
+06_surplus_information_v3.png
+GOAL
+Same form as QS (PROP-03). Only the coverage section changes.
+FIELDS
+Type of business: "Treaty – Surplus".
+Surplus structure, in this order: 1 cedent retention · 2 maximum cession, with limit capacity next to it · co-insurance % under them · 3 number of surplus lines (small box) · 4 treaty capacity (bold, calc). Then EPI.
+No retention % / cession % fields.
+Snapshot shows cedent retention, maximum cession, treaty capacity.
+RULES
+Treaty capacity = cedent retention + maximum cession. Read-only.
+Example: 500 000 + 4 500 000 = 5 000 000.
+Commission, participation, memo, buttons: as PROP-03.
+DONE WHEN
+Field order as on the screen.
+Treaty capacity recalculates live.
+OPEN
+What limit capacity and co-insurance % drive [TBC].
+Role of number of surplus lines in the calculation [TBC].
+SCREEN
+
+
+Screen 06 · 06_surplus_information_v3.png · mock data
+PROP-05  ·  Treaty contract page — overview
+Type
+User
+Screen
+Depends on
+Attach
+Story
+Front Officer
+03a
+PROP-03, PROP-04
+03a_overview_statements_empty_v3.png
+GOAL
+One page per treaty: identity, coverage, financial summary, statements.
+FIELDS
+Header: contract name, pills UMR · type · status, cedent. Buttons: Documents (PROP-10), Reserves (PROP-08), Profit Commission (PROP-09), Add Claim.
+Tabs: Contract Overview + one tab per reinsurer on the panel (PROP-11).
+Contract identity: contract name, UMR, contract type, cedent, currency, reception, inception, expiry, status. No type of business.
+Coverage hierarchy: main class → coverages.
+Treaty financial summary: capacity, limit of liability, retention (% · amount), cession (% · amount), EPI, commission type, starting commission, commission min / max, loss ratio min / max, written / signed share.
+Statements: empty state "No statements yet" + Configure statement frequency (PROP-06). Once set → table (PROP-07).
+RULES
+Surplus uses the same page.
+Add Claim: button only, its screen is not in this set.
+DONE WHEN
+All values come from the saved contract.
+One tab per reinsurer on the panel.
+OPEN
+Surplus fields in the financial summary (retention, max cession, lines…) [TBC].
+SCREEN
+
+Screen 03a · 03a_overview_statements_empty_v3.png · mock data
+PROP-06  ·  Statement frequency modal
+Type
+User
+Screen
+Depends on
+Attach
+Story
+Front Officer
+04
+PROP-05
+04_frequency_modal_v3.png
+GOAL
+Set how often statements come and when they are expected. Creates the statement rows.
+FIELDS
+Frequency: Quarterly | Half-yearly.
+Expected statement date: unit (months / weeks / days) + number. "After the end of each period".
+Expected settlement date: unit + number. "After the statement reception date".
+Preview: treaty period, then statement · period · expected statement date · expected settlement date.
+RULES
+Periods cut from inception to expiry by frequency.
+Expected statement date = period end + N.
+Expected settlement date = reception date + N. Until received: expected statement date + N.
+Month adding keeps the day, capped at month end (31 déc. + 2 months = 29 févr.).
+Save frequency → statement rows on the contract page.
+Example (quarterly, +2 months, +1 month): statement 1, period end 31 mars 2027 → expected 31 mai → settlement 30 juin.
+DONE WHEN
+Preview matches the saved rows.
+Same modal opens from Change frequency (PROP-07).
+OPEN
+Effect of a frequency change on statements already received [TBC].
+SCREEN
+
+Screen 04 · 04_frequency_modal_v3.png · mock data
+PROP-07  ·  Statements table
+Type
+User
+Screen
+Depends on
+Attach
+Story
+Front Officer
+03b
+PROP-06
+03b_overview_statements_quarterly_v4.png
+GOAL
+Track each statement on the contract page.
+FIELDS
+Header: frequency · number of statements, Change frequency.
+Columns: No., period, expected statement, receiving date, expected settlement, settled date, action.
+RULES
+No receiving date → "Not received", action Add statement (Back Officer, PROP-12).
+Received → action Open (view the statement).
+Expected settlement: rule of PROP-06. Recalculated when the receiving date is entered.
+No settled date → "Not paid". Date shows once paid.
+Example: statement 1 received 15 mai → expected settlement 15 juin.
+DONE WHEN
+Dates follow PROP-06 rules.
+Actions change with the statement state.
+OPEN
+Where the settled date is entered [TBC].
+SCREEN
+
+Screen 03b · 03b_overview_statements_quarterly_v4.png · mock data
+PROP-08  ·  Reserves modal
+Type
+User
+Screen
+Depends on
+Attach
+Story
+Front Officer
+05
+PROP-05
+05_reserves_modal_v2.png
+GOAL
+Set the reserves retained on premium and on claims.
+FIELDS
+A Reserve on premium: reserve %, release Next statement | Same period next year, interest % (optional), tax on interest % (optional).
+B Reserve on claims: same fields + 100% button.
+Buttons: Cancel, Save reserves.
+RULES
+No tick boxes. Section titles stay.
+100% button fills reserve % with 100.
+Release option = statement in which the reserve comes back as "reserve released".
+Feeds the statement items reserve retained / released (PROP-12).
+DONE WHEN
+Values reopen as saved.
+SCREEN
+
+Screen 05 · 05_reserves_modal_v2.png · mock data
+PROP-09  ·  Profit commission modal
+Type
+User
+Screen
+Depends on
+Attach
+Story
+Front Officer
+09
+PROP-05
+09_profit_commission_modal_v3.png
+GOAL
+Set the profit commission clause.
+FIELDS
+Profit commission %, management expense %, maximum loss ratio %, calculation period (months).
+Deficit carry forward: number of years, or Unlimited tick box.
+Buttons: Cancel, Save profit commission.
+RULES
+No "clause applies" line.
+Unlimited ticked → years box disabled.
+Above the maximum loss ratio: no profit commission.
+Feeds the profit commission item of the statement (PROP-12).
+DONE WHEN
+Unlimited and years are exclusive.
+Values reopen as saved.
+OPEN
+Profit commission formula [TBC].
+SCREEN
+
+Screen 09 · 09_profit_commission_modal_v3.png · mock data
+PROP-10  ·  Treaty documents modal
+Type
+User
+Screen
+Depends on
+Attach
+Story
+Front Officer
+10
+PROP-05
+10_documents_modal.png
+GOAL
+Attach treaty documents.
+FIELDS
+Checklist: offer emails, confirmation emails, signed slip, treaty statements. Each row: Uploaded (file · level) or Upload.
+Upload: document type, confidentiality level Internal | Restricted | Confidential, file (drop or browse).
+Buttons: Close, Upload.
+RULES
+Every file carries a confidentiality level.
+Checklist row ticks once a file of that type is uploaded.
+DONE WHEN
+Upload works for each type and level.
+OPEN
+Same modal for the reinsurer tab Documents button (PROP-11), filtered by reinsurer [TBC].
+SCREEN
+
+Screen 10 · 10_documents_modal.png · mock data
+PROP-11  ·  Reinsurer tab
+Type
+User
+Screen
+Depends on
+Attach
+Story
+Front Officer
+20
+PROP-05
+20_reinsurer_tab_prop.png
+GOAL
+One tab per reinsurer on the panel, showing its placement.
+FIELDS
+Card: "Reinsurer placement", reinsurer name, badge "Status: <panel status>", Documents button.
+Rows in this order: reinsurance company name, role, written share, signed share, treaty capacity, limit of liability, EPI, commission type, starting commission, brokerage IRIS, other deductions %, other deductions amount, net premium, reinsurance premium reference, panel status.
+RULES
+Same layout and order as the FAC reinsurer tab.
+Amounts at 100% of the treaty. Shares = share of the treaty.
+Brokerage IRIS = 2.5% on proportional treaties.
+Net premium = EPI − starting commission − brokerage − other deductions (calc).
+Example: 2 000 000 − 600 000 − 50 000 = 1 350 000.
+Surplus: same tab, with its own treaty capacity.
+DONE WHEN
+One tab per reinsurer on the panel.
+Net premium recalculates from the contract values.
+OPEN
+Screen where panel rows are added [TBC].
+SCREEN
+
+Screen 20 · 20_reinsurer_tab_prop.png · mock data
+PROP-12  ·  Apply statement
+Type
+User
+Screen
+Depends on
+Attach
+Story
+Back Officer
+14
+PROP-07, PROP-08, PROP-09
+14_apply_statement_v3.png
+GOAL
+Enter the cedent statement of account.
+FIELDS
+Header: contract, statement n of N · frequency, period · UW year, currency, receiving date (input), expected settlement (read-only).
+100% tick box at the top of the statement.
+One amount box per item, in this order: premium (required), premium portfolio entry, loss portfolio entry, premium reserve released, loss reserve released, interest on reserve, commission, overriding commission (optional), tax (optional), paid losses, premium reserve retained, loss reserve retained, premium portfolio withdrawal, loss portfolio withdrawal, profit commission.
+Totals: total debit, total credit, balance in your / our favour, your share (% · amount).
+Buttons: Cancel, Calculate totals, Save as Draft, Submit Statement.
+RULES
+System puts each amount in debit or credit from the item nature. Credit: premium, portfolio entries, reserves released, interest on reserve. Debit: commissions, tax, paid losses, reserves retained, portfolio withdrawals, profit commission.
+Amount entered with "–" switches side.
+Box colour: blue = debit, green = credit.
+AUTO-CALC (prefilled, editable): commission, overriding commission, tax, premium reserve retained, profit commission.
+Balance = total credit − total debit. Your share = balance × share %.
+No brokerage on the statement (applied in PROP-14).
+Submit Statement → receiving date shows in the statements table (PROP-07).
+Example: credit 300 000; debit 3 000 + 90 000 + 12 000 + 45 000 = 150 000; balance 150 000; share 20% → 30 000.
+DONE WHEN
+Side and colour follow item and sign.
+Totals, balance and share match the example.
+OPEN
+Meaning of the 100% tick box [TBC].
+AUTO-CALC formulas, sliding scale included [TBC].
+Share used: written or signed [TBC].
+SCREEN
+
+
+Screen 14 · 14_apply_statement_v3.png · mock data
+PROP-13  ·  Closing follow-up
+Type
+User
+Screen
+Depends on
+Attach
+Story
+Back Officer
+17
+PROP-12
+17_closing_follow_up.png
+GOAL
+Follow premium references waiting for the cedent closing.
+FIELDS
+Search: UMR or cedent. Filters: status, currency.
+Columns: contract, cedent, currency, amount expected, status, days outstanding, last reminder, actions.
+RULES
+Pending closing → Send reminder, Record closing. Closed → Open.
+Automatic reminder at the set interval, 15 days by default.
+Record closing → one draft closing per confirmed panel reinsurer (PROP-14).
+DONE WHEN
+Reminder date updates on send.
+Record closing creates the drafts.
+OPEN
+What creates the premium reference [TBC].
+Start date for days outstanding [TBC].
+SCREEN
+
+Screen 17 · 17_closing_follow_up.png · mock data
+PROP-14  ·  Reinsurer closings
+Type
+User
+Screen
+Depends on
+Attach
+Story
+Back Officer
+18
+PROP-11, PROP-13
+18_reinsurer_closings_v2.png
+GOAL
+Validate one closing per reinsurer.
+FIELDS
+Header: source (premium · statement n), premium reference, amount (100%), closing issue date.
+Table: reinsurer, share, premium signed line, brokerage %, deductions, net payable, status, Validate draft. Totals row.
+RULES
+One draft per confirmed panel row.
+Premium signed line = amount × reinsurer share.
+Brokerage % comes from the reinsurer tab (PROP-11): 2.5%.
+Deductions = premium signed line × brokerage %.
+Net payable = premium signed line − deductions.
+A draft must be validated before it can be paid.
+Example: 400 000 × 40% = 160 000; brokerage 4 000; net 156 000. Totals: 400 000 / 10 000 / 390 000.
+DONE WHEN
+Totals match the rows.
+Each row validates on its own.
+OPEN
+Share basis: here share of the IRIS placement (40%), on the reinsurer tab share of the treaty (8%) [TBC].
+Other deductions in the deductions column [TBC].
+SCREEN
+
+Screen 18 · 18_reinsurer_closings_v2.png · mock data
