@@ -235,7 +235,12 @@ export interface RemittanceResponse {
 }
 
 export interface RemittanceBatchConfirmationResponse {
-  items: Array<{ remittanceId: number; status: string; confirmationDate?: string | null; financeNotificationCreated?: boolean }>;
+  items: Array<{
+    remittanceId: number;
+    status: string;
+    confirmationDate?: string | null;
+    financeNotificationCreated?: boolean;
+  }>;
   signedPremiumTotal?: number | null;
   signedAvoirTotal?: number | null;
   netBalance?: number | null;
@@ -501,6 +506,9 @@ export interface PremiumDebitNoteResponse extends PremiumDebitNotePreview {
 }
 
 export interface NotificationItem {
+  targetRoute?: string | null;
+  invoiceId?: number | null;
+  contractType?: string | null;
   closingId?: number | null;
   idNotification: number;
   notificationType: string;

@@ -234,4 +234,13 @@ describe('ContractsListComponent', () => {
       sortDirection: 'desc'
     }));
   });
+  it('resolves Quota Share and Surplus by backend type and blocks invalid IDs',()=>{
+    for(const type of ['QUOTA_SHARE','TreatyProportionalQuotaShare','Surplus']){
+      const row={...contracts[0],contractType:type};
+      expect(component.getDetailsRoute(row)).toContain('/contracts/proportional/2');
+      expect(component.getDetailsQueryParams(row)).toBeNull();
+      expect(component.getDetailsRoute({...row,idContract:0})).toBeNull();
+    }
+  });
+
 });
