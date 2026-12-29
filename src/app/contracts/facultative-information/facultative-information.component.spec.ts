@@ -15,7 +15,8 @@ describe('FacultativeInformationComponent', () => {
   let snackBar: { open: ReturnType<typeof vi.fn> };
 
   const currenciesResponse = [
-    { id: 77, code: 'XOF', name: 'Franc CFA', symbol: 'XOF', decimalPlaces: 0, isDefault: false },
+    { id: 77, code: 'FCFA', name: 'Franc CFA', symbol: 'FCFA', decimalPlaces: 0, isDefault: false },
+    { id: 78, code: 'XOF', name: 'Franc CFA', symbol: 'XOF', decimalPlaces: 0, isDefault: false },
     { id: 1, code: 'MAD', name: 'Moroccan Dirham', symbol: 'DH', decimalPlaces: 2, isDefault: true },
     { id: 2, code: 'EUR', name: 'Euro', symbol: 'EUR', decimalPlaces: 2, isDefault: false }
   ];
@@ -128,14 +129,24 @@ describe('FacultativeInformationComponent', () => {
     fixture.detectChanges();
   }
 
-  it('renders and submits XOF from the currency API with zero decimal places', () => {
-    component.form.controls.currencyId.setValue(77);
+  it.each([
+    ['FCFA', 77],
+    ['XOF', 78],
+  ] as const)('renders and submits %s as its separate API currency with zero decimal places', (code, currencyId) => {
+    const select = fixture.nativeElement.querySelector('#currencyId') as HTMLSelectElement;
+    expect(component.currencies().filter(currency => ['FCFA', 'XOF'].includes(currency.code))).toHaveLength(2);
+    const option = Array.from(select.options).find(item => item.textContent?.trim().startsWith(`${code} -`));
+    expect(option).toBeDefined();
+    select.value = option!.value;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('XOF');
+    expect(select.selectedOptions[0].textContent).toContain(`${code} -`);
+    expect(component.selectedCurrency()).toMatchObject({ id: currencyId, code });
+    expect(component.summary().currency).toBe(code);
     expect(component.selectedCurrency()?.decimalPlaces).toBe(0);
     component.continueToOverview();
     const request = httpMock.expectOne('/api/contracts/facultative');
-    expect(request.request.body.currencyId).toBe(77);
+    expect(request.request.body.currencyId).toBe(currencyId);
     request.flush({ contractId: 42, status: 'Draft' });
   });
 
