@@ -8,3 +8,10 @@ export function proportionalType(
   }
   return null;
 }
+
+export function isXolType(...values: (string | null | undefined)[]): boolean {
+  return values.some(value => [
+    'xol', 'treatyxol', 'nonprop', 'treatynonprop',
+    'nonproportional', 'treatynonproportional', 'nonproportionaltreaty',
+  ].includes((value ?? '').toLowerCase().replace(/[^a-z]/g, '')));
+}

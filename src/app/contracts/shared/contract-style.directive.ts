@@ -42,11 +42,48 @@ export const CONTRACT_UI = {
   td: 'border-b border-iris-divider px-4 py-3 text-iris-navy',
   tabs: 'flex gap-1 overflow-x-auto border-b border-iris-divider bg-iris-bg/70 px-4 pt-3',
   tab: 'shrink-0 rounded-t-2xl border border-iris-border bg-white px-5 py-3 text-sm font-bold text-iris-navy',
+  intakeContainer: 'mx-auto max-w-7xl px-4 py-8 md:px-8',
+  overviewContainer: 'mx-auto max-w-[1500px] px-4 py-6 md:px-7 lg:px-10',
+  intakeHeader: 'border-b border-iris-border/70 bg-white/90 backdrop-blur',
+  overviewHeader: 'border-b border-iris-divider bg-gradient-to-r from-white via-sky-50 to-white',
+  intakeHeaderInner: 'mx-auto max-w-7xl px-4 py-6 md:px-8',
+  overviewHeaderInner:
+    'border-b border-iris-divider bg-gradient-to-r from-white via-sky-50 to-white px-5 py-5 md:px-7',
+  breadcrumb: 'flex flex-wrap gap-2 text-sm text-iris-slate',
+  heading1: 'mt-2 font-cambria text-3xl font-bold leading-tight text-iris-navy md:text-4xl',
+  heading2: 'mb-6 border-b border-iris-divider pb-5 font-cambria text-2xl font-bold text-iris-navy',
+  heading3: 'font-cambria text-xl font-bold text-iris-navy',
+  badges: 'mt-3 flex flex-wrap items-center gap-2 text-sm text-iris-slate',
+  statusPill: 'inline-flex rounded-full border px-3 py-1 text-sm font-bold',
+  validation: 'mt-2 text-sm text-rose-700',
+  column: 'bg-iris-bg px-4 py-3 text-xs uppercase text-iris-slate',
+  cell: 'border-b border-iris-divider px-4 py-3 text-iris-navy',
+  dataLabel: 'text-xs font-semibold uppercase tracking-[0.16em] text-iris-slate',
+  dataValue: 'mt-1 font-semibold text-iris-navy',
+  picker: 'rounded-2xl border border-iris-border bg-white',
+  pickerSummary: 'cursor-pointer break-words px-4 py-3 text-sm',
+  pickerOptions: 'max-h-64 overflow-auto px-4 pb-3',
+  countryOption: 'my-2 flex items-center gap-2 text-sm font-semibold text-iris-navy',
+  countryCheckbox: 'h-4 w-4 flex-none accent-[var(--color-iris-teal)]',
+  empty:
+    'rounded-2xl border border-dashed border-iris-border bg-iris-bg/70 px-4 py-5 text-sm text-iris-slate',
+  snapshotTitle: 'mt-2 font-cambria text-2xl font-bold text-iris-navy',
+  loading: 'flex flex-col items-center justify-center gap-4 py-14 text-center',
+  spinner: 'h-11 w-11 animate-spin rounded-full border-4 border-iris-divider border-t-iris-teal',
+  tabActive: 'border-iris-border border-b-white bg-white text-iris-navy',
+  tabButton: 'shrink-0 rounded-t-2xl border px-5 py-3 text-sm font-bold transition',
+  tabInactive:
+    'border-transparent bg-transparent text-iris-slate hover:bg-white/70 hover:text-iris-navy',
 } as const;
 @Directive({ selector: '[contractStyle]', standalone: true })
 export class ContractStyleDirective {
   @Input({ required: true }) contractStyle!: keyof typeof CONTRACT_UI;
+  @Input() contractActive?: boolean;
   @HostBinding('class') get classes() {
+    if (this.contractStyle === 'tab' && this.contractActive !== undefined) {
+      return CONTRACT_UI.tabButton + ' ' +
+        (this.contractActive ? CONTRACT_UI.tabActive : CONTRACT_UI.tabInactive);
+    }
     return CONTRACT_UI[this.contractStyle];
   }
 }

@@ -316,7 +316,7 @@ export class NotificationBellComponent implements OnInit {
     const url = new URL(path, 'http://iris.local');
     if (
       url.origin !== 'http://iris.local' ||
-      !/^\/workspace\/reassurance\/(?:front-officer|back-officer|finance-officer)\/(?:contracts\/(?:proportional\/\d+|\d+\/overview|new\/overview)|claims|invoices|receipt-pairing|incoming-remittances|outgoing-remittances|disbursement-queue)$/.test(
+      !/^\/workspace\/reassurance\/(?:front-officer|back-officer|finance-officer)\/(?:contracts\/(?:(?:proportional|xol)\/\d+|\d+\/overview|new\/overview)|claims|invoices|receipt-pairing|incoming-remittances|outgoing-remittances|disbursement-queue)$/.test(
         url.pathname,
       )
     )

@@ -1,4 +1,4 @@
-import { proportionalType } from '../../shared/models/treaty-type.util';
+import { isXolType, proportionalType } from '../../shared/models/treaty-type.util';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, signal } from '@angular/core';
@@ -45,8 +45,7 @@ export class ContractTypeSelectionComponent implements OnInit {
       !this.errorMessage() &&
       !!selectedType &&
       (this.selectedFamily() === 'Facultative') === this.isFacultative(selectedType) &&
-      (this.isFacultative(selectedType) || !!proportionalType(selectedType.code)) &&
-      selectedType.isImplemented
+      this.isTypeAvailable(selectedType)
     );
   }
 
@@ -68,7 +67,8 @@ export class ContractTypeSelectionComponent implements OnInit {
   }
 
   selectType(type: ContractTypeReference): void {
-    if (!type.isImplemented || !(this.isFacultative(type) || proportionalType(type.code))) {
+    if (this.isLoading() || this.errorMessage()) return;
+    if (!this.isTypeAvailable(type)) {
       this.snackBar.open('This contract type is currently under development.', 'Dismiss', {
         duration: 3500,
         horizontalPosition: 'end',
@@ -86,30 +86,38 @@ export class ContractTypeSelectionComponent implements OnInit {
       return;
     }
 
-    const kind = proportionalType(this.selectedType?.code);
-    void this.router.navigateByUrl(
-      kind
-        ? '/workspace/reassurance/front-officer/contracts/new/proportional/' + kind
-        : this.facultativeRoute,
-    );
+    void this.router.navigateByUrl(this.formRoute(this.selectedType!)!);
+  }
+
+  isTypeAvailable(type: ContractTypeReference): boolean {
+    return type.isImplemented && this.formRoute(type) !== null;
+  }
+
+  private formRoute(type: ContractTypeReference): string | null {
+    if (this.isFacultative(type)) return this.facultativeRoute;
+    const kind = proportionalType(type.code);
+    if (kind) return '/workspace/reassurance/front-officer/contracts/new/proportional/' + kind;
+    return isXolType(type.code)
+      ? '/workspace/reassurance/front-officer/contracts/new/xol'
+      : null;
   }
 
   selectFamily(family: 'Facultative' | 'Treaty'): void {
     this.selectedFamily.set(family);
     const facultative = this.contractTypes().find(
-      (type) => this.isFacultative(type) && type.isImplemented,
+      (type) => this.isFacultative(type) && this.isTypeAvailable(type),
     );
     this.selectedTypeCode.set(family === 'Facultative' ? (facultative?.code ?? null) : null);
   }
 
   familyAvailable(family: 'Facultative' | 'Treaty'): boolean {
     return this.contractTypes().some(
-      (type) => type.isImplemented && (family === 'Facultative') === this.isFacultative(type),
+      (type) => this.isTypeAvailable(type) && (family === 'Facultative') === this.isFacultative(type),
     );
   }
 
   typeName(type: ContractTypeReference): string {
-    return ['XOL', 'NON_PROP', 'NON_PROPORTIONAL'].includes(type.code.toUpperCase())
+    return isXolType(type.code)
       ? 'XOL'
       : type.name;
   }

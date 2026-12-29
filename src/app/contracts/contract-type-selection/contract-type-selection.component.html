@@ -110,7 +110,9 @@
                   selectedFamily() === family ? 'Selected' : 'Select family'
                 }}</span>
                 <span class="text-right text-iris-slate">{{
-                  family === 'Treaty' ? 'Choose the treaty type below' : 'Implementation available'
+                  family === 'Treaty'
+                    ? 'Choose the treaty type below'
+                    : familyAvailable('Facultative') ? 'Implementation available' : 'Implementation unavailable'
                 }}</span>
               </div>
             </button>
@@ -155,12 +157,13 @@
               (click)="selectType(type)"
               class="group flex h-full min-h-56 flex-col rounded-[20px] border-2 p-5 text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-100"
               [attr.data-contract-type]="type.code"
+              [attr.aria-disabled]="!isTypeAvailable(type)"
               [ngClass]="{
                 'border-iris-navy bg-iris-bg/70 shadow-sm':
-                  selectedTypeCode() === type.code && type.isImplemented,
+                  selectedTypeCode() === type.code && isTypeAvailable(type),
                 'border-iris-border/70 bg-white hover:border-iris-navy-light':
                   selectedTypeCode() !== type.code,
-                'opacity-90': !type.isImplemented,
+                'opacity-90': !isTypeAvailable(type),
               }"
               [attr.aria-pressed]="selectedTypeCode() === type.code"
             >
@@ -181,12 +184,12 @@
                 <span
                   class="rounded-full px-3 py-1 text-xs font-semibold"
                   [ngClass]="
-                    type.isImplemented
+                    isTypeAvailable(type)
                       ? 'bg-emerald-100 text-emerald-900'
                       : 'bg-amber-100 text-amber-900'
                   "
                 >
-                  {{ type.isImplemented ? 'Available now' : 'Coming soon' }}
+                  {{ isTypeAvailable(type) ? 'Available now' : 'Coming soon' }}
                 </span>
               </div>
 
